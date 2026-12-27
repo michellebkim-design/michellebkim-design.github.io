@@ -111,7 +111,7 @@ td .again{font-size:14px;text-decoration:underline;padding:0 6px}
 #grid th,#grid td{padding:8px 2px 8px 4px;letter-spacing:-.02em;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;width:auto;min-width:62px;font-size:13px}
 #grid th{color:var(--ink);font-weight:600}#grid .day,#grid .o{border-left:2px solid var(--line)}
 #grid .name{position:sticky;left:0;z-index:1;background:var(--bg);width:92px;min-width:92px;max-width:92px;padding:0}#grid thead .name{padding:8px}
-#grid .name button{width:100%;min-height:60px;text-align:left;padding:8px;border-radius:0;overflow-wrap:anywhere}#grid .name b,#grid td b{display:block;font-weight:600;font-size:13px;white-space:nowrap}#grid .name b{white-space:normal;font-size:14px}
+#grid .name button{width:100%;min-height:60px;text-align:left;padding:8px;border-radius:0;overflow-wrap:anywhere}#grid .name b,#grid td b{display:block;font-weight:600;font-size:13px;white-space:nowrap}#grid .name b{white-space:normal}#grid .name button{padding:8px 4px 8px 8px}
 #grid.fit{table-layout:fixed;width:100%}#grid.fit .day{overflow:hidden}
 #grid .name small{display:block;font-size:13px;color:var(--soft)}
 #grid .due,#grid .name.due{background:var(--due)}#grid .due small{color:var(--ink)}
@@ -272,14 +272,14 @@ function grid(all,q){
   $('gb').replaceChildren(...people.filter(p=>!q||(p.name+' '+p.numbers.join(' ')).toLowerCase().includes(q)).map(p=>{
     const tr=el('tr'),out=p.trips.some(r=>!r.returnedAt),nm=el('td','name'+(out?' due':'')),b=el('button');
     if(people.length>300)nm.style.position='static';
-    b.type='button';b.append(el('b','',p.name||'No name yet'),el('small','',p.numbers.join(', ')||'No number yet'));
+    b.type='button';b.append(el('b','',p.name||'No name yet'));
     if(p.trips.some(r=>(r.nameCheck&&r.name)||(r.numberCheck&&r.number)))b.append(el('small','','Check reading'));
     b.setAttribute('aria-label','Edit '+(p.name||p.numbers[0]||'this person'));b.onclick=()=>edit(p.trips.map(r=>r.id));
     nm.append(b);tr.append(nm);
     for(const r of p.cells){
       const o=el('td','o'),i=el('td');
       if(r){
-        stamp(o,r.at,true);if(p.numbers.length>1&&r.number)o.append(el('small','',r.number));
+        stamp(o,r.at,true);o.prepend(el('b','',r.number||'No #'));
         if(r.returnedAt)stamp(i,r.returnedAt,true);
         else{o.classList.add('due');i.className='due';const k=el('button','','Return');k.type='button';k.onclick=()=>markIn(r.id);i.append(k)}
       }
@@ -695,15 +695,15 @@ $('mOut').onclick=()=>setMode('out');$('mRet').onclick=()=>setMode('ret');
 try{if(localStorage.getItem('mode')==='ret')mode='ret'}catch(e){}
 const full=t=>{if(!t)return'';const d=new Date(t),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${d.getHours()%12||12}:${p(d.getMinutes())} ${d.getHours()<12?'AM':'PM'}`};
 function table(){
-  const{cols,people}=matrix(list().filter(r=>r.name||r.number)),num=(p,r)=>p.numbers.length>1&&r.number?' ('+r.number+')':'';
-  return{cols,people,head:[['Name','Number',...cols.flatMap(c=>[dayName(c.d),''])],['','',...cols.flatMap(()=>['Given','Returned'])]],
-    body:people.map(p=>[p.name,p.numbers.join(', '),...p.cells.flatMap(r=>r?[full(r.at)+num(p,r),full(r.returnedAt)||'Not returned']:['',''])])};
+  const{cols,people}=matrix(list().filter(r=>r.name||r.number));
+  return{cols,people,head:[['Name',...cols.flatMap(c=>[dayName(c.d),'',''])],['',...cols.flatMap(()=>['Radio #','Given','Returned'])]],
+    body:people.map(p=>[p.name||'No name yet',...p.cells.flatMap(r=>r?[r.number||'No number',full(r.at),full(r.returnedAt)||'Not returned']:['','',''])])};
 }
 $('copy').onclick=async()=>{
   const safe=s=>s.replace(/[\t\n]/g,' ').replace(/^[=+@-]+/,'');
   const num=s=>/^(0\d+|\d{12,})$/.test(s)?'="'+s+'"':safe(s);
   const{head,body}=table();
-  try{await navigator.clipboard.writeText([...head,...body.map(r=>[safe(r[0]),num(r[1]),...r.slice(2)])].map(r=>r.join('\t')).join('\n'));toast('Copied. Paste into any spreadsheet.')}
+  try{await navigator.clipboard.writeText([...head,...body.map(r=>r.map((x,i)=>i%3===1?num(x):safe(x)))].map(r=>r.join('\t')).join('\n'));toast('Copied. Paste into any spreadsheet.')}
   catch(e){toast('Copying isn’t allowed here.')}
 };
 let lib;
@@ -712,11 +712,11 @@ $('xlsx').onclick=async()=>{
   try{
     await sheets();
     const{cols,people,head,body}=table(),ws=XLSX.utils.aoa_to_sheet([...head,...body]);
-    ws['!cols']=[{wch:26},{wch:16},...cols.flatMap(()=>[{wch:21},{wch:21}])];
-    ws['!merges']=cols.map((c,i)=>({s:{r:0,c:2+i*2},e:{r:0,c:3+i*2}}));
+    ws['!cols']=[{wch:26},...cols.flatMap(()=>[{wch:11},{wch:21},{wch:21}])];
+    ws['!merges']=cols.map((c,i)=>({s:{r:0,c:1+i*3},e:{r:0,c:3+i*3}}));
     const at=(r,c)=>{const k=XLSX.utils.encode_cell({r,c});return ws[k]||={t:'s',v:''}},yellow={fill:{patternType:'solid',fgColor:{rgb:'FFE27A'}}};
-    for(let c=0;c<2+cols.length*2;c++)for(const r of[0,1])at(r,c).s={font:{bold:true}};
-    people.forEach((p,i)=>p.cells.forEach((r,j)=>{if(r&&!r.returnedAt)for(const c of[0,1,2+j*2,3+j*2])at(i+2,c).s=yellow}));
+    for(let c=0;c<1+cols.length*3;c++)for(const r of[0,1])at(r,c).s={font:{bold:true}};
+    people.forEach((p,i)=>p.cells.forEach((r,j)=>{if(r&&!r.returnedAt)for(const c of[0,1+j*3,2+j*3,3+j*3])at(i+2,c).s=yellow}));
     const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'List');
     const d=new Date(),p=n=>String(n).padStart(2,'0');
     await downloads.save({filename:`given-returned-log-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.xlsx`,data:XLSX.write(wb,{type:'array',bookType:'xlsx'})});
