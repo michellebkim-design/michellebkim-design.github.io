@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>Radio log</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0c0b);--ink:light-dark(#0b0c0b,#f4f7f5);--soft:light-dark(#5b625e,#a5aea9);--line:light-dark(#dfe4e1,#2b302d);--mint:light-dark(#b8f5d0,#123d28);--btn:light-dark(#0b0c0b,#b8f5d0);--onbtn:light-dark(#fff,#0b0c0b);--due:light-dark(#ffe27a,#4d3d00);--warn:light-dark(#a33a00,#ffb287)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;min-height:44px;padding:0 12px;border-radius:10px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.in{max-width:720px;margin:auto;padding-inline:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.scroll{overflow-x:auto}
+#login{background:var(--mint);min-height:100vh;padding-block:15vh 40px}#login h1{font-size:34px}#login p{margin:10px 0 18px}
+#login label{display:block;font-weight:600;margin-bottom:6px}#login input{width:100%;min-height:54px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);padding:0 14px;font-size:18px}
+#login button.go{width:100%;min-height:56px;margin-top:12px;background:var(--btn);color:var(--onbtn);border-radius:14px;font-weight:600;font-size:18px}#login button.go:disabled{opacity:.6}
+#login .back{text-decoration:underline;padding:0;margin-top:8px}#lmsg{font-weight:600;min-height:26px}
+#cam{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#000;color:#fff;overflow:hidden}
+#cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}#cam:not(.live) video,#cam.live canvas,#cam.live #camZoom{display:none}#cam.live #camGo{min-height:68px;border-radius:34px;font-size:20px;padding:0 30px}
+#cam canvas{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;touch-action:none}#cam{touch-action:none;user-select:none;-webkit-user-select:none}#cam p,#camBox{pointer-events:none}
+#camBox{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);width:min(86vw,560px);height:min(28vw,180px);border:4px solid #fff;border-radius:14px;box-shadow:0 0 0 200vmax rgb(0 0 0/.55)}
+#camBox.ok{border-color:#5dffa0}
+#cam p{position:absolute;left:16px;right:16px;text-align:center;margin:0;text-shadow:0 1px 4px #000}
+#camTop{top:max(28px,8vh);font:700 26px/1.2 "Space Grotesk",Inter,sans-serif}#camMsg{top:calc(40% + min(14vw,90px) + 18px);font-size:18px;font-weight:600}
+#camBar{position:absolute;left:0;right:0;bottom:max(28px,env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center}
+#camBar button{color:#fff;font-weight:600;font-size:18px;min-height:54px}#camGo{background:#fff;color:#000!important;border-radius:27px;padding:0 22px;white-space:nowrap}
+#camZoom{position:absolute;right:16px;top:calc(40% + min(14vw,90px) + 64px);display:grid;gap:10px}#camZoom svg{display:block;margin:auto}#camZoom button{width:56px;height:56px;border-radius:50%;background:rgb(0 0 0/.7);border:2px solid #fff;color:#fff;font-size:30px;line-height:1;padding:0}
+#camUse{position:absolute;left:50%;transform:translateX(-50%);top:calc(40% + min(14vw,90px) + 56px);background:#5dffa0;color:#000;font-weight:700;font-size:20px;min-height:56px;border-radius:28px;padding:0 26px;max-width:calc(100% - 170px)}
+#cam :focus-visible{outline-color:#fff}
+#numform{margin-top:12px}#numform label{display:block;font-weight:600;margin-bottom:6px}#numform div{display:flex;gap:8px}#numform input{flex:1;min-height:54px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);padding:0 14px;font-size:20px;font-weight:600}#numform button{background:var(--btn);color:var(--onbtn);font-weight:600;min-height:54px;padding:0 22px}
+#picks{display:grid;gap:8px;margin-top:10px}#picks button{background:var(--bg);border:2px solid var(--ink);font-weight:600;min-height:54px;overflow-wrap:anywhere}#picks small{display:block;font-weight:400;font-size:13px}
+.me{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;color:var(--soft)}.me span{overflow-wrap:anywhere}
+.scan{background:var(--mint);padding-block:20px 12px}
+.scan h1{font-size:32px;font-weight:700}
+.scan p{margin:6px 0 16px;min-height:24px;overflow-wrap:anywhere}
+#snap{width:100%;min-height:168px;background:var(--btn);color:var(--onbtn);border-radius:22px;display:grid;place-items:center;align-content:center;gap:12px}
+#snap:active{transform:scale(.985)}
+#snap .big{font-size:27px;font-weight:700}
+#snap svg{width:58px;height:44px}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:4px;border:2px solid var(--ink);border-radius:14px;padding:3px;margin-bottom:18px}
+.mode button{font-weight:600}.mode [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.alt{display:flex;justify-content:center;min-height:48px;align-items:center}
+.alt button{text-decoration:underline;text-underline-offset:3px}
+</style>
+<section id="login"><form class="in" id="lform">
+  <h1>Radio log</h1><p id="lhelp">Sign in with the email address you were added with.</p>
+  <div id="lone"><label for="lemail">Email</label><input id="lemail" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" required></div>
+  <div id="ltwo" hidden><label for="lcode">6-digit code</label><input id="lcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div>
+  <button class="go" id="lgo" type="submit">Email me a code</button>
+  <button class="back" id="lback" type="button" hidden>Use a different email</button><p id="lmsg" role="status"></p>
+</form></section>
+<div id="app" hidden>
+<section class="scan"><div class="in">
+  <div class="mode" role="group" aria-label="What are you doing?"><button id="mOut" type="button" aria-pressed="true">Given</button><button id="mRet" type="button" aria-pressed="false">Returned</button></div>
+  <h1 id="title" aria-live="polite">Snap the barcode</h1>
+  <p id="hint">Then you’ll pick who it’s for.</p>
+  <button id="snap" type="button">
+    <svg id="icoCode" viewBox="0 0 58 44" fill="currentColor" aria-hidden="true"><path d="M2 2h5v40H2zM11 2h2v40h-2zM17 2h7v40h-7zM28 2h3v40h-3zM35 2h2v40h-2zM41 2h6v40h-6zM51 2h5v40h-5z"/></svg>
+    <svg id="icoName" hidden viewBox="0 0 58 44" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="52" height="38" rx="6"/><circle cx="18" cy="18" r="5"/><path d="M10 32c2-6 14-6 16 0M35 17h12M35 27h12"/></svg>
+    <span class="big" id="snapText">Barcode</span>
+  </button>
+  <form id="numform" hidden><label for="numbox" id="numlab">Radio number</label><div><input id="numbox" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="Example: 109"><button type="submit">Save</button></div></form>
+  <div id="picks"></div>
+  <div class="alt"><button id="alt" type="button">Type a row instead</button></div>
+  <input id="photo" type="file" accept="image/*" capture="environment" hidden aria-label="Take photo">
+</div></section>
+<style>
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-block:20px 8px}
+.bar h2{font-size:24px;margin-right:auto}
+.bar button{border:2px solid var(--ink);font-weight:600}
+#due{background:var(--due);padding-block:18px 20px}
+#due h2{font-size:24px}#due ul{list-style:none;margin:8px 0 0;padding:0}
+#due li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+#due b{display:block;font-size:18px;line-height:1.3;overflow-wrap:anywhere}#due li span{font-size:14px;overflow-wrap:anywhere}
+#due button{border:2px solid var(--ink);font-weight:600}
+tbody tr.due{background:var(--due)}tbody tr.due input,tbody tr.due input::placeholder,tbody tr.due.more .who:not(:focus){color:var(--ink)}tbody tr.due .note{color:var(--ink);font-weight:600}
+#find{width:100%;min-height:44px;border:2px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px;font-size:16px}
+#msg{margin:8px 0;padding:10px 12px;border:2px solid var(--warn);border-radius:10px;color:var(--warn)}
+table,thead,tbody{display:block}
+tr{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr) minmax(0,1fr) 38px}tr[hidden]{display:none}tbody tr{border-top:1px solid var(--line);padding:4px 0}
+.t{font-size:14px;line-height:1.35;padding:10px 4px}.t b{display:block;font-size:15px;font-weight:600}
+.t.back span{display:inline-block;background:var(--mint);border-radius:6px;padding:4px 6px;margin:-4px -6px}
+.t small{display:block;font-size:13px;overflow-wrap:anywhere}
+.t button{text-decoration:underline;padding:0;font-size:14px;text-align:left}
+tbody tr.more{border-top:1px dashed var(--line)}tr.more .who:not(:focus){color:var(--soft)}
+
+th{text-align:left;font-size:14px;color:var(--soft);font-weight:500;padding:8px 6px}
+td{padding:0}
+td input{width:100%;min-height:44px;border:0;background:transparent;font-size:16px;padding:0 6px;border-radius:8px;text-overflow:ellipsis}
+td input::placeholder{color:var(--soft)}
+td input.num{font-variant-numeric:tabular-nums;font-size:16px;letter-spacing:-.03em;color:var(--soft);margin-top:-10px}td input.who{font-weight:600}
+td .note{font-size:13px;color:var(--warn);padding:0 6px 4px}
+td .again{font-size:14px;text-decoration:underline;padding:0 6px}
+.del svg{width:16px;height:16px;display:block}
+.del{padding:0 12px}
+.gridwrap{margin-top:12px;border:1px solid var(--line);border-radius:10px}
+#grid{display:table;width:max-content;min-width:100%;table-layout:auto;border-collapse:separate;border-spacing:0;font-size:14px;line-height:1.35}
+#grid thead{display:table-header-group}#grid tbody{display:table-row-group}#grid tr{display:table-row;padding:0}#grid tr[hidden]{display:none}
+#grid th,#grid td{padding:8px 2px 8px 4px;letter-spacing:-.02em;border-bottom:1px solid var(--line);vertical-align:top;text-align:left;width:auto;min-width:62px;font-size:13px}
+#grid th{color:var(--ink);font-weight:600}#grid .day,#grid .o{border-left:2px solid var(--line)}
+#grid .name{position:sticky;left:0;z-index:1;background:var(--bg);width:92px;min-width:92px;max-width:92px;padding:0}#grid thead .name{padding:8px}
+#grid .name button{width:100%;min-height:60px;text-align:left;padding:8px;border-radius:0;overflow-wrap:anywhere}#grid .name b,#grid td b{display:block;font-weight:600;font-size:13px;white-space:nowrap}#grid .name b{white-space:normal;font-size:14px}
+#grid.fit{table-layout:fixed;width:100%}#grid.fit .day{overflow:hidden}
+#grid .name small{display:block;font-size:13px;color:var(--soft)}
+#grid .due,#grid .name.due{background:var(--due)}#grid .due small{color:var(--ink)}
+#grid td:not(.name) button{text-decoration:underline;padding:0;font-weight:600}
+#edit{position:fixed;inset:0;margin:auto;width:min(560px,calc(100% - 24px));max-height:86%;overflow:auto;background:var(--bg);color:var(--ink);border:2px solid var(--ink);border-radius:16px;padding:12px 14px 20px}
+#edit::backdrop{background:rgb(0 0 0/.55)}.top{display:flex;align-items:center;justify-content:space-between}.top h2{font-size:22px}.top button{font-weight:600;text-decoration:underline}
+#empty{padding:28px 0;color:var(--soft)}
+.end{padding-block:16px 96px}
+.end button{font-weight:600;text-decoration:underline;padding-left:0}
+#toast{position:fixed;left:16px;right:16px;bottom:16px;max-width:688px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:4px 6px 4px 16px;display:flex;align-items:center;min-height:52px}
+#toast span{flex:1}#toast button{font-weight:600;text-decoration:underline}
+</style>
+<section id="due" aria-labelledby="dueHead" hidden><div class="in"><h2 id="dueHead"></h2><ul id="dueList"></ul></div></section>
+<main class="in">
+  <div class="bar"><h2 id="count">Your list</h2>
+    <button id="copy" type="button">Copy</button><button id="xlsx" type="button">Excel</button></div>
+  <div id="msg" role="status" hidden></div>
+  <input id="find" type="search" placeholder="Search name or number" aria-label="Search name or number" hidden>
+  <div class="scroll gridwrap" id="wrap" hidden><table id="grid"><thead id="gh"></thead><tbody id="gb"></tbody></table></div>
+  <p id="empty">Loading your list…</p>
+  <div class="end"><button id="older" type="button" hidden></button><div class="me"><span id="meText"></span><button id="out" type="button">Sign out</button></div></div>
+</main>
+</div>
+<dialog id="edit" aria-labelledby="editHead"><div class="top"><h2 id="editHead">Edit</h2><button id="done" type="button">Done</button></div>
+  <table id="table"><thead><tr><th>Name</th><th>Given</th><th>Returned</th><th><span aria-hidden="true"></span></th></tr></thead><tbody id="body"></tbody></table>
+</dialog>
+<dialog id="cam" aria-label="Put it in the box"><video id="camS" playsinline muted autoplay aria-label="Camera"></video><canvas id="camV" aria-label="Your photo"></canvas>
+<div id="camBox"></div><p id="camTop"></p><p id="camMsg" role="status"></p><button id="camUse" type="button" hidden></button>
+<div id="camZoom"><button id="camOut" type="button" aria-label="Smaller">&minus;</button><button id="camIn" type="button" aria-label="Bigger">+</button><button id="camTurn" type="button" aria-label="Turn photo"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></svg></button></div>
+<div id="camBar"><button id="camX" type="button">Close</button><button id="camGo" type="button">New photo</button><button id="camL" type="button">Type it</button></div></dialog>
+<datalist id="names"></datalist>
+<div id="toast" role="status" hidden><span id="toastText"></span><button id="undo" type="button">Undo</button></div>
+
+<script async id="zx" src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const rows=new Map(),els=new Map(),busy=new Set(),dirty=new Set(),failed=new Set(),chain={},timers={};
+let db=null,sample=null,downloads=null,cur=null,target=null,mode='out',last='',open=new Set(),older=false,loaded=false,listErr='',readErr='';
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const list=()=>[...rows.values()].sort((a,b)=>b.at-a.at);
+
+/* ---------- talking to the spreadsheet ---------- */
+/* on Google's own page the script is called directly; anywhere else it is called over the web */
+const API='https://script.google.com/macros/s/AKfycbzdRr7nijYn9a0WJSIZJEnkxxk2lx8hJP7ZhN5binA0lnPxB_2sQ8dw1U9ixi6lUzBJ/exec',onGoogle=!!window.google?.script?.run;
+const call=(fn,...a)=>onGoogle?new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no)[fn](...a)):web(fn,a);
+async function web(fn,a){
+  const stop=new AbortController(),t=setTimeout(()=>stop.abort(),45000);
+  try{const r=await fetch(API,{method:'POST',body:JSON.stringify({fn,a}),credentials:'omit',signal:stop.signal}),x=JSON.parse(await r.text());if(!x||!('ok'in x))throw Error('bad reply');if(!x.ok)throw Error(x.error);return x.value}finally{clearTimeout(t)}
+}
+let token='',server=new Map(),wrote=0,ver='',push=null;
+const keep=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const recall=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}};
+const FIELDS=['name','number','at','returnedAt'];
+const store={
+  doc:p=>{const id=p.split('/')[1];return{
+    set:async v=>{
+      const old=server.get(id),patch={};for(const f of FIELDS)if(!old||old[f]!==v[f])patch[f]=v[f];
+      if(!Object.keys(patch).length)return;
+      const a=await write('put',token,id,patch);wrote++;if(!a.auth){signOut('Please sign in again.');throw{code:'auth'}}
+      if(!a.gone)server.set(id,{...old,...v});ver='';redrawSoon();
+    },
+    delete:async()=>{const a=await write('del',token,id);wrote++;if(!a.auth){signOut('Please sign in again.');throw{code:'auth'}}server.delete(id);ver='';redrawSoon()}}},
+  collection:()=>({onSnapshot:f=>{push=f;loop()}})
+};
+/* asks for changes 1 second after the last answer; pauses while the screen is off */
+let slowBy=0,redrawT=0,lane=Promise.resolve();
+/* one save at a time from each phone, so a burst can't use up Google's limit */
+const write=(...a)=>{const p=lane.then(()=>call(...a));lane=p.catch(()=>{});return p};
+const redrawSoon=()=>{clearTimeout(redrawT);redrawT=setTimeout(()=>call('redraw',token).catch(()=>{}),1500)};
+let gen=0;
+async function loop(g=++gen){
+  if(!token||g!==gen)return;
+  if(!document.hidden){
+    const n=wrote;
+    try{
+      const a=await call('poll',token,ver);if(g!==gen)return;
+      if(!a.auth){signOut('Please sign in again.');return}
+      slowBy=0;if(offline){offline=false;listErr='';status()}
+      if(n===wrote){if(a.rows){server=new Map(JSON.parse(a.rows).map(r=>[r.id,r]));ver=a.v;
+        push({docs:[...server].map(([id,r])=>({id,data:()=>r})),metadata:{fromCache:false}})}}
+    }catch(e){slowBy=Math.min(12000,slowBy*2+500+Math.random()*1000);if(slowBy>3000){offline=true;listErr='Can’t reach the spreadsheet. Trying again.';status()}}
+  }
+  setTimeout(loop,1000+slowBy,g);
+}
+let offline=false;
+function signOut(t){token='';keep('radioToken',null);push=null;$('app').hidden=true;$('login').hidden=false;$('lmsg').textContent=t||''}
+const saveFile={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),20000)}};
+
+
+/* ---------- saving: one document per row, one write at a time ---------- */
+let lastEdit=0;
+function save(id){
+  lastEdit=Date.now();
+  dirty.add(id);
+  if(!db)return;
+  chain[id]=(chain[id]||Promise.resolve()).then(async()=>{
+    const r=rows.get(id),ref=db.doc('rows/'+id),go=()=>r?ref.set({...r}):ref.delete();
+    const seen=JSON.stringify(r);
+    try{
+      try{await go()}catch(e){if(e?.code!=='unavailable')throw e;await wait(600+Math.random()*600);await go()}
+      failed.delete(id);
+      if(JSON.stringify(rows.get(id))===seen)dirty.delete(id);
+    }catch(e){failed.add(id);if(e?.code!=='auth')setTimeout(()=>{if(failed.has(id)&&token)save(id)},3000+Math.random()*4000)}
+    status();
+  });
+}
+function status(){
+  const t=failed.size?'Still saving some changes. Keep this page open. ':listErr||readErr;
+  $('msg').hidden=!t;$('msg').textContent=t;
+  if(failed.size){const b=document.createElement('button');b.textContent='Try again';b.style.textDecoration='underline';b.onclick=()=>[...failed].forEach(save);$('msg').append(b)}
+}
+
+/* ---------- drawing ---------- */
+function cell(r,f){
+  const td=document.createElement('div'),i=document.createElement('input'),n=document.createElement('div'),a=document.createElement('button');
+  i.id=f+'-'+r.id;i.autocomplete='off';i.spellcheck=false;i.setAttribute('aria-label',f==='name'?'Name':'Number');
+  if(f==='number')i.className='num';else{i.className='who';i.setAttribute('list','names')}
+  n.className='note';a.className='again';a.type='button';a.textContent='Take photo';
+  i.oninput=()=>{const x=rows.get(r.id);if(!x)return;x[f]=i.value;x[f+'Check']=false;clearTimeout(timers[r.id]);dirty.add(r.id);timers[r.id]=setTimeout(()=>save(r.id),500);notes()};
+  i.onchange=()=>{const x=rows.get(r.id);if(!x)return;x[f]=f==='number'?tidy(i.value):i.value.trim();clearTimeout(timers[r.id]);save(r.id);draw()};
+  a.onclick=()=>{job={kind:f,done:v=>{const x=rows.get(r.id);if(!x)return;x[f]=f==='name'?v[0]:v;x[f+'Check']=f==='name';if(f==='name'&&cur===r.id)cur=null;save(r.id);draw()}};plain=false;aim()};
+  td.append(i,n,a);return{td,i,n,a};
+}
+/* same name stays together: latest activity first, newest day on top */
+function grouped(){
+  const g=new Map();for(const r of list()){const k=r.name.trim().toLowerCase()||r.id;g.has(k)?g.get(k).push(r):g.set(k,[r])}
+  return[...g.values()].flat();
+}
+function stamp(el,t,short){
+  el.replaceChildren();if(!t)return;
+  const d=new Date(t),s=document.createElement('span'),b=document.createElement('b');
+  s.textContent=(short?'':d.toLocaleDateString('en-CA',{weekday:'short'}).replace('.','')+' ')+d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  b.textContent=d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});s.append(b);el.append(s);
+}
+/* one line per person; one Out/In pair per day (more if someone goes out twice that day) */
+const dayKey=t=>{const d=new Date(t);return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime()};
+const dayName=t=>new Date(t).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+function matrix(all){
+  const g=new Map(),max=new Map();
+  for(const r of[...all].sort((a,b)=>b.at-a.at)){
+    const k=r.name.trim().toLowerCase()||'\0'+r.id;
+    if(!g.has(k))g.set(k,{key:k,name:r.name.trim(),trips:[],days:new Map()});
+    const p=g.get(k),d=dayKey(r.at);p.trips.push(r);
+    if(!p.days.has(d))p.days.set(d,[]);p.days.get(d).push(r);max.set(d,Math.max(max.get(d)||0,p.days.get(d).length));
+  }
+  const cols=[...max.keys()].sort((a,b)=>b-a).flatMap(d=>Array.from({length:max.get(d)},(_,i)=>({d,i})));
+  const people=[...g.values()].sort((a,b)=>a.key<b.key?-1:1);
+  for(const p of people){p.numbers=[...new Set(p.trips.map(r=>r.number).filter(Boolean))];p.cells=cols.map(c=>p.days.get(c.d)?.[c.i]||null)}
+  return{cols,people};
+}
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+function grid(all,q){
+  $('grid').classList.toggle('fit',!older);const every=matrix(all),w=$('wrap').clientWidth||320,fit=Math.max(1,Math.floor((w-92)/126));
+  const cols=older?every.cols:every.cols.slice(0,fit),people=every.people.map(p=>({...p,cells:p.cells.slice(0,cols.length)})),h1=el('tr'),h2=el('tr'),n=el('th','name','Name');n.rowSpan=2;h1.append(n);
+  for(const c of cols){const t=el('th','day',dayName(c.d));t.colSpan=2;h1.append(t);h2.append(el('th','o','Given'),el('th','','Returned'))}
+  $('gh').replaceChildren(h1,h2);
+  $('gb').replaceChildren(...people.filter(p=>!q||(p.name+' '+p.numbers.join(' ')).toLowerCase().includes(q)).map(p=>{
+    const tr=el('tr'),out=p.trips.some(r=>!r.returnedAt),nm=el('td','name'+(out?' due':'')),b=el('button');
+    if(people.length>300)nm.style.position='static';
+    b.type='button';b.append(el('b','',p.name||'No name yet'),el('small','',p.numbers.join(', ')||'No number yet'));
+    if(p.trips.some(r=>(r.nameCheck&&r.name)||(r.numberCheck&&r.number)))b.append(el('small','','Check reading'));
+    b.setAttribute('aria-label','Edit '+(p.name||p.numbers[0]||'this person'));b.onclick=()=>edit(p.trips.map(r=>r.id));
+    nm.append(b);tr.append(nm);
+    for(const r of p.cells){
+      const o=el('td','o'),i=el('td');
+      if(r){
+        stamp(o,r.at,true);if(p.numbers.length>1&&r.number)o.append(el('small','',r.number));
+        if(r.returnedAt)stamp(i,r.returnedAt,true);
+        else{o.classList.add('due');i.className='due';const k=el('button','','Return');k.type='button';k.onclick=()=>markIn(r.id);i.append(k)}
+      }
+      tr.append(o,i);
+    }
+    return tr}));
+  $('older').hidden=every.cols.length<=fit;$('older').textContent=older?'Show latest only':'Show older days';
+}
+function edit(ids){open=new Set(ids);draw();if(!$('edit').open)$('edit').showModal()}
+function markIn(id){
+  const x=rows.get(id);if(!x)return;x.returnedAt=Date.now();save(id);draw();
+  toast((x.name||x.number||'Device')+' returned',()=>{const y=rows.get(id);if(y){y.returnedAt=0;save(id);draw()}});
+}
+const twin=r=>r.number?list().find(x=>x.id!==r.id&&!x.returnedAt&&x.number&&norm(x.number)===norm(r.number)):null;
+const before=r=>r&&r.number?list().find(x=>x.id!==r.id&&x.name&&norm(x.number)===norm(r.number)):null;
+/* who to give it to: the person assigned in the Group tabs, the last holder, then names read from a photo */
+let roster=[],read_=[],reading=false;
+function picks(r){
+  const box=$('picks');if(!r){box.replaceChildren();read_=[];return}
+  const list=[],put=(n,why)=>{if(n&&!list.some(x=>x[0].toLowerCase()===n.toLowerCase()))list.push([n,why])};
+  for(const n of read_)put(n,'Read from your photo');
+  if(r.number){for(const[n,x]of roster)if(x&&norm(x)===norm(r.number))put(n,'Assigned '+r.number);const b=before(r);if(b)put(b.name,'Had it last')}
+  box.replaceChildren(...list.slice(0,5).map(([n,why])=>{const b=el('button','','Give to '+n);b.type='button';b.append(el('small','',why));
+    b.onclick=()=>{const x=rows.get(r.id);if(!x)return;x.name=n;x.nameCheck=false;cur=null;read_=[];save(x.id);draw();toast(n+' has it now')};return b}));
+}
+const needsNumber=()=>mode==='out'&&!!cur&&!!rows.get(cur)&&!rows.get(cur).number;
+function draw(){
+  const q=$('find').value.trim().toLowerCase(),all=grouped(),body=$('body');
+  for(const[id,e]of els)if(!rows.has(id)){e.tr.remove();els.delete(id)}
+  let prev=null,was=null;
+  for(const r of all){
+    let e=els.get(r.id);
+    if(!e){
+      const tr=document.createElement('tr'),name=cell(r,'name'),number=cell(r,'number'),d=document.createElement('td'),b=document.createElement('button');
+      b.className='del';b.type='button';b.setAttribute('aria-label','Delete row');
+      b.innerHTML='<svg viewBox="0 0 16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 2l12 12M14 2L2 14"/></svg>';
+      b.onclick=()=>{$('edit').close();remove([r.id],'Row deleted')};
+      const td=()=>document.createElement('td'),who=td(),o=td(),k=td();o.className=k.className='t';
+      who.append(name.td,number.td);d.append(b);tr.append(who,o,k,d);e={tr,name,number,o,k};els.set(r.id,e);
+    }
+    if(prev?prev.nextSibling!==e.tr:body.firstChild!==e.tr){if(!e.tr.contains(document.activeElement))prev?prev.after(e.tr):body.prepend(e.tr)}
+    prev=e.tr;
+    e.tr.classList.toggle('due',!r.returnedAt);e.tr.hidden=!open.has(r.id);
+    const g=r.name.trim().toLowerCase();e.tr.classList.toggle('more',!!g&&g===was);was=g;
+    stamp(e.o,r.at);stamp(e.k,r.returnedAt);e.k.classList.toggle('back',!!r.returnedAt);
+    if(r.givenBy)e.o.append(el('small','','by '+r.givenBy));if(r.returnedAt&&r.returnedBy)e.k.append(el('small','','by '+r.returnedBy));
+    const k=document.createElement('button');k.type='button';k.textContent=r.returnedAt?'Undo':'Return';
+    k.setAttribute('aria-label',(r.returnedAt?'Undo return for ':'Mark returned ')+(r.name||r.number||'this row'));
+    k.onclick=()=>{const x=rows.get(r.id);if(!x)return;x.returnedAt=x.returnedAt?0:Date.now();save(x.id);draw()};e.k.append(k);
+    for(const f of['name','number']){
+      const c=e[f],b=busy.has(r.id+f);
+      if(document.activeElement!==c.i&&c.i.value!==r[f])c.i.value=r[f];
+      c.i.placeholder=b?'Reading…':'Tap to type';
+      c.a.hidden=b||!!r[f]||(cur===r.id&&f==='name');
+    }
+  }
+  notes();
+  const n=all.length,o=all.filter(r=>!r.returnedAt).length;
+  $('count').textContent=n?'Full log':'Your list';
+  $('due').hidden=!n;$('dueHead').textContent=o?'Not returned: '+o:'Everything is back';
+  $('dueList').replaceChildren(...all.filter(r=>!r.returnedAt).sort((a,b)=>a.at-b.at).map(r=>{
+    const li=document.createElement('li'),d=document.createElement('div'),b=document.createElement('b'),t=document.createElement('span'),k=document.createElement('button');
+    b.textContent=r.name||'No name yet';t.textContent=(r.number||'No number yet')+(twin(r)?' (given twice)':'')+', given '+when(r.at);
+    k.type='button';k.textContent='Mark returned';k.setAttribute('aria-label','Mark returned '+(r.name||r.number||'this row'));
+    k.onclick=()=>markIn(r.id);
+    d.append(b,t);li.append(d,k);return li}));
+  $('wrap').hidden=!n;grid(all,q);if($('edit').open&&![...open].some(i=>rows.has(i)))$('edit').close();$('empty').hidden=!!n;$('find').hidden=n<6&&!q;
+  $('copy').hidden=$('xlsx').hidden=!n;if(!downloads)$('xlsx').hidden=true;
+  $('empty').textContent=loaded?'Nothing here yet. Each barcode and name you snap becomes a row.':'Loading your list…';
+  const r=cur&&rows.get(cur);if(!r)cur=null;
+  $('title').textContent=r?'Who is it for?':'Scan the radio number';
+  $('hint').textContent=r?(busy.has(cur+'number')?'Reading the barcode. No need to wait.':r.number?(twin(r)?r.number+' is still marked as with '+(twin(r).name||'someone')+'. Check it first.':'For number '+r.number):'Number not read yet. You can fix it below.'):'Then you’ll pick who it’s for.';
+  $('snapText').textContent=r?(reading?'Reading…':'Scan name'):'Scan number';
+  $('icoCode').toggleAttribute('hidden',!!r);$('icoName').toggleAttribute('hidden',!r);
+  $('alt').textContent=r?'Type the name instead':'Type the number instead';
+  const need=needsNumber();picks(mode==='out'&&!need?r:null);$('numform').hidden=!(need||mode==='ret');$('numlab').textContent=need?'Radio number':'Or type the radio number';
+  if(need){const b=busy.has(cur+'number');$('title').textContent=b?'Reading the number…':'Type the radio number';$('hint').textContent=b?'You can also type the number now.':'Every radio needs its number. Type it, or scan again.';$('snapText').textContent=b?'Reading…':'Scan number';$('icoCode').removeAttribute('hidden');$('icoName').setAttribute('hidden','');$('alt').textContent='Cancel this one'}
+  $('names').replaceChildren(...[...new Set([...all.map(x=>x.name.trim()),...roster.map(x=>x[0])].filter(Boolean))].sort().map(n=>{const o=document.createElement('option');o.value=n;return o}));
+  const ret=mode==='ret';$('mOut').setAttribute('aria-pressed',!ret);$('mRet').setAttribute('aria-pressed',ret);$('alt').parentNode.style.visibility=ret?'hidden':'';
+  if(ret){$('title').textContent=last||'Snap what came back';$('hint').textContent=last?'Snap the next one when you’re ready.':'Scan its number to mark it returned.';$('snapText').textContent='Returned item';$('icoCode').removeAttribute('hidden');$('icoName').setAttribute('hidden','')}
+}
+const when=t=>{const d=new Date(t),same=d.toDateString()===new Date().toDateString();return(same?'today':d.toLocaleDateString('en-US',{month:'short',day:'numeric'}))+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
+/* 19, 019, RA19 and ra-019 are all the same radio: RA019 */
+const norm=s=>{s=s.toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/^0+(?=.)/,'');const m=s.match(/^(?:RA)?(\d{1,3})$/);return m?'RA'+m[1].padStart(3,'0'):s};
+const tidy=v=>/^RA\d{3}$/.test(norm(v))?norm(v):v.trim();
+function notes(){
+  const seen={};for(const r of rows.values())if(r.number&&!r.returnedAt)seen[norm(r.number)]=(seen[norm(r.number)]||0)+1;
+  for(const r of rows.values()){const e=els.get(r.id);if(!e)continue;
+    e.name.n.textContent=r.name&&r.nameCheck?'Check spelling':'';
+    e.number.n.textContent=r.number&&!r.returnedAt&&seen[norm(r.number)]>1?'Already given':r.number&&r.numberCheck?'Check digits':'';
+    for(const f of['name','number'])e[f].n.hidden=!e[f].n.textContent}
+}
+
+/* ---------- reading photos ---------- */
+async function shrink(file,max){
+  const url=URL.createObjectURL(file);
+  try{
+    const im=new Image();im.src=url;await im.decode();
+    const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+    c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+    c.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0,c.width,c.height);return c;
+  }finally{URL.revokeObjectURL(url)}
+}
+function part(c,x,y,w,h,k){
+  const o=document.createElement('canvas');o.width=Math.round(c.width*w*k);o.height=Math.round(c.height*h*k);
+  o.getContext('2d',{willReadFrequently:true}).drawImage(c,c.width*x,c.height*y,c.width*w,c.height*h,0,0,o.width,o.height);return o;
+}
+async function barcode(c){
+  for(let i=0;i<30&&!window.ZXing;i++)await wait(100);
+  const good=v=>/\d/.test(v)&&v.length>=4&&v.length<=48&&!/:\/\//.test(v);
+  if('BarcodeDetector'in window)try{
+    const d=new BarcodeDetector();
+    for(const t of[c,part(c,.15,.25,.7,.5,1.3)])for(const b of await d.detect(t))if(good(b.rawValue.trim()))return b.rawValue.trim();
+  }catch(e){}
+  const Z=window.ZXing;if(!Z)return'';
+  const F=Z.BarcodeFormat,h=new Map([[Z.DecodeHintType.TRY_HARDER,true],[Z.DecodeHintType.POSSIBLE_FORMATS,[F.EAN_13,F.UPC_A,F.EAN_8,F.CODE_128,F.CODE_39,F.QR_CODE,F.DATA_MATRIX]]]);
+  const tries=[()=>part(c,0,0,1,1,.6),()=>c,()=>part(c,.15,.2,.7,.6,1),()=>part(c,.1,.3,.8,.4,.6),()=>part(c,.25,.3,.5,.4,1.4)];
+  for(const t of tries){
+    try{
+      const rd=new Z.MultiFormatReader();
+      const v=rd.decode(new Z.BinaryBitmap(new Z.HybridBinarizer(new Z.HTMLCanvasElementLuminanceSource(t()))),h).getText().trim();
+      if(/\d/.test(v)&&v.length>=4&&v.length<=48&&!/:\/\//.test(v))return v;
+    }catch(e){}
+    await wait(0);
+  }
+  return'';
+}
+const WHY={none_name:'Couldn’t match a name in that photo. Retake it or type the name.',none_number:'Couldn’t find a number in that photo. Retake it or type it in.'};
+let ocrW;
+async function ocr(c,num,mode){return(await ocrData(c,num,mode)).text}
+async function ocrData(c,num,mode){
+  ocrW||=(async()=>{
+    if(!window.Tesseract)await new Promise((ok,no)=>{const x=document.createElement('script');x.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';x.onload=ok;x.onerror=()=>no({code:'ocr'});document.head.append(x)});
+    return Tesseract.createWorker('eng');
+  })().catch(e=>{ocrW=null;throw e});
+  /* one reading at a time: numbers and names need different settings */
+  const job=lineup.then(async()=>{const w=await ocrW;await w.setParameters({tessedit_char_whitelist:num?'RA0123456789':'',classify_enable_learning:'0',tessedit_pageseg_mode:mode||(num?'11':'3')});return(await w.recognize(c)).data});
+  lineup=job.catch(()=>{});return job;
+}
+let lineup=Promise.resolve();
+/* stretch the contrast so a faint or shaded label still reads */
+function crisp(c,x,y,w,h,k){
+  const o=part(c,x,y,w,h,k),g=o.getContext('2d'),d=g.getImageData(0,0,o.width,o.height),p=d.data,n=new Uint32Array(256);
+  for(let i=0;i<p.length;i+=4){const v=(p[i]*3+p[i+1]*6+p[i+2])/10|0;p[i]=v;n[v]++}
+  let lo=0,hi=255,t=o.width*o.height*.02,a=0;while(lo<255&&(a+=n[lo])<t)lo++;a=0;while(hi>0&&(a+=n[hi])<t)hi--;
+  for(let i=0;i<p.length;i+=4){const v=Math.max(0,Math.min(255,(p[i]-lo)*255/Math.max(1,hi-lo)));p[i]=p[i+1]=p[i+2]=v}
+  g.putImageData(d,0,0);return o;
+}
+async function printed(c){
+  const seen={},k=w=>Math.min(3,1500/(c.width*w));
+  for(const[x,y,w,h]of[[0,0,1,1],[.15,.2,.7,.6],[.1,.4,.8,.45],[.25,.3,.5,.4]]){
+    const t=(await ocr(crisp(c,x,y,w,h,k(w)),true)).replace(/[^RA0-9\n]/g,'');
+    for(const m of t.matchAll(/RA(\d{3})(?!\d)/g)){const v='RA'+m[1];seen[v]=(seen[v]||0)+1;if(seen[v]===2)return v}
+  }
+  const got=Object.keys(seen);return got.length===1?got[0]:'';
+}
+function near(a,b){
+  const p=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){let d=p[0];p[0]=i;for(let j=1;j<=b.length;j++){const t=p[j];p[j]=Math.min(p[j]+1,p[j-1]+1,d+(a[i-1]===b[j-1]?0:1));d=t}}
+  return 1-p[b.length]/Math.max(a.length,b.length);
+}
+const parts=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z]+/).filter(x=>x.length>1);
+/* closest known names to the words in the photo */
+function match(text){
+  const w=parts(text),known=[...new Set([...roster.map(x=>x[0]),...list().map(r=>r.name.trim())].filter(Boolean))];
+  return known.map(n=>{const p=parts(n),len=p.join('').length||1;return[n,p.reduce((s,x)=>s+x.length*Math.max(0,...w.map(y=>near(x,y))),0)/len]})
+    .filter(x=>x[1]>=.7).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
+}
+async function extract(file,f){
+  const c=await shrink(file,1800);
+  if(f==='number'){
+    /* only the printed RA number is ever saved; a barcode that holds anything else is ignored */
+    const b=await barcode(c);if(/^RA\d{3}$/.test(norm(b)))return{v:norm(b),check:false};
+    const v=await printed(c);if(!v)throw{code:'none_number'};return{v,check:true};
+  }
+  const words=await ocr(c);
+  const m=match(words);if(!m.length)throw{code:'none_name'};
+  return{v:m[0],check:true,all:m};
+}
+const why=e=>WHY[e?.code]||'Couldn’t read that photo. Retake it or type it in.';
+async function read(id,f,file){
+  const key=id+f;busy.add(key);readErr='';status();draw();
+  let v='',check=false;const was=rows.get(id)?.[f];
+  try{({v,check}=await extract(file,f));if(f==='number')v=tidy(v)}catch(e){if(rows.get(id)?.[f]===was&&!(f==='number'&&id===cur))readErr=why(e)}
+  busy.delete(key);
+  const r=rows.get(id);
+  if(r&&v&&r[f]===was&&document.activeElement!==els.get(id)?.[f].i){r[f]=v;r[f+'Check']=check;save(id)}
+  status();draw();
+}
+async function giveBack(file){
+  const at=Date.now();readErr='';last='Reading…';status();draw();
+  try{
+    const x=await extract(file,'number');await finish(tidy(x.v),at);return;
+  }catch(e){last='Not marked yet';readErr=e?.code==='none_number'||!WHY[e?.code]?'Couldn’t read that number. Type the number, or find the person below and tap Mark returned.':why(e)}
+  status();draw();
+}
+async function finish(v,at){
+  readErr='';
+  {
+    if(!loaded)for(let i=0;i<50&&!loaded;i++)await wait(100);
+    const hits=list().filter(r=>r.number&&norm(r.number)===norm(v)),r=hits.find(r=>!r.returnedAt);
+    if(r){r.returnedAt=at;save(r.id);last=(r.name||r.number)+' returned';toast('Returned '+when(at),()=>{const x=rows.get(r.id);if(x){x.returnedAt=0;save(x.id);last='';draw()}})}
+    else if(hits.length){last='Already returned';readErr=(hits[0].name||v)+' returned this '+when(hits[0].returnedAt)+'.'}
+    else{last='No match found';readErr='Number '+v+' isn’t in your list. Check the number, or find the person below and tap Mark returned.'}
+  }
+  status();draw();
+}
+
+/* ---------- the box: a normal photo is shown behind the white box, and only what is in the box is read.
+   On its own website the camera is shown live with the box over it first; Google's page can't do that. ---------- */
+let box=null,job=null;
+const mid=()=>{const b=$('camBox').getBoundingClientRect(),d=$('cam').getBoundingClientRect();return{x:b.left-d.left+b.width/2,y:b.top-d.top+b.height/2,w:b.width,h:b.height}};
+function place(){
+  if(!box)return;const m=mid(),v=$('camV');
+  box.k=Math.max(box.min,Math.min(box.min*12,box.k));box.cx=Math.max(0,Math.min(v.width,box.cx));box.cy=Math.max(0,Math.min(v.height,box.cy));
+  v.style.transform=`translate(${m.x-box.cx*box.k}px,${m.y-box.cy*box.k}px) scale(${box.k})`;
+}
+function boxed(){
+  const m=mid(),w=m.w/box.k,h=m.h/box.k,o=document.createElement('canvas'),z=Math.min(3,1100/w);
+  o.width=Math.round(w*z);o.height=Math.round(h*z);const g=o.getContext('2d',{willReadFrequently:true});
+  g.fillStyle='#888';g.fillRect(0,0,o.width,o.height);g.drawImage($('camV'),box.cx-w/2,box.cy-h/2,w,h,0,0,o.width,o.height);return o;
+}
+let eye=null;
+const noEye=()=>onGoogle||!navigator.mediaDevices?.getUserMedia;
+function shut(){const e=eye;eye=null;if(e?.st)e.st.getTracks().forEach(t=>t.stop());$('camS').srcObject=null;$('cam').classList.remove('live');$('camGo').textContent='New photo';$('camGo').disabled=false}
+/* live camera with the white box as a guide */
+async function aim(){
+  if(noEye()){shoot('box');return}
+  shut();box=null;const me=eye={},num=job.kind==='number';
+  $('camTop').textContent=num?'Put the radio number in the box':'Put the name in the box';$('camMsg').textContent='Starting camera…';$('camBox').className='';$('camUse').hidden=true;
+  $('cam').classList.add('live');$('camGo').textContent='Take photo';$('camGo').disabled=true;if(!$('cam').open)$('cam').showModal();
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});
+    if(eye!==me){st.getTracks().forEach(t=>t.stop());return}
+    me.st=st;const v=$('camS');v.srcObject=st;await v.play().catch(()=>{});
+    for(let i=0;i<100&&!v.videoWidth;i++)await wait(50);
+    if(eye!==me)return;if(!v.videoWidth)throw Error('no picture');
+    $('camGo').disabled=false;$('camMsg').textContent='Then tap Take photo';
+  }catch(e){if(eye!==me)return;shut();me.bad=true;plain=true;$('camV').width=$('camV').height=1;$('camMsg').textContent=e?.name==='NotAllowedError'?'The camera isn’t allowed. Allow it in your phone’s settings for this site, or tap New photo to use a normal photo.':'The camera didn’t start. Tap New photo to use a normal photo.'}
+}
+let plain=false;
+/* keep the picture exactly where it was on screen, so what was in the box stays in the box */
+function take(){
+  const s=$('camS'),v=$('camV'),W=s.videoWidth,H=s.videoHeight;if(!eye?.st||!W)return;
+  v.width=W;v.height=H;v.getContext('2d').drawImage(s,0,0,W,H);
+  const d=$('cam').getBoundingClientRect(),k=Math.max(d.width/W,d.height/H),m=mid(),me=box={num:job.kind==='number',moves:0,ptr:new Map(),live:true};
+  me.k=k;me.min=Math.min(d.width/W,d.height/H)*.8;me.cx=W/2+(m.x-d.width/2)/k;me.cy=H/2+(m.y-d.height/2)/k;me.ready=true;shut();place();readBox(me);
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&eye?.st)closeBox()});
+function closeBox(){const b=box;shut();box=null;if(b)$('camV').width=$('camV').height=1;if($('cam').open)$('cam').close()}
+async function openBox(file){
+  const num=job.kind==='number',me=box={num,moves:0,ptr:new Map()};
+  $('camTop').textContent=num?'Put the radio number in the box':'Put the name in the box';$('camMsg').textContent='Opening photo…';$('camBox').className='';$('camUse').hidden=true;
+  if(!$('cam').open)$('cam').showModal();
+  let c;try{c=await shrink(file,2600)}catch(e){if(box===me)$('camMsg').textContent='Couldn’t open that photo. Take a new one.';return}
+  if(box!==me)return;
+  const v=$('camV'),d=$('cam').getBoundingClientRect();v.width=c.width;v.height=c.height;v.getContext('2d').drawImage(c,0,0);
+  me.min=Math.min(d.width/c.width,d.height/c.height)*.8;me.k=Math.max(d.width/c.width,d.height/c.height);me.cx=c.width/2;me.cy=c.height/2;me.ready=true;place();
+  await hunt(me);
+}
+function found(me,list,sure){
+  if(box!==me||me.done)return;
+  if(!sure){const b=$('camUse');b.hidden=false;b.textContent='Use '+list[0];b.onclick=()=>found(me,list,true);$('camMsg').textContent='Is this right?';return}
+  me.done=true;$('camUse').hidden=true;$('camBox').className='ok';$('camMsg').textContent=list[0];navigator.vibrate?.(60);
+  const j=job;setTimeout(()=>{if(box===me){closeBox();j.done(me.num?list[0]:list)}},450);
+}
+/* turn the photo clockwise in quarter turns, keeping the same spot in the box */
+function spin(n){
+  if(!n||!box)return;const v=$('camV'),o=document.createElement('canvas');o.width=v.width;o.height=v.height;o.getContext('2d').drawImage(v,0,0);
+  for(let i=0;i<n;i++){const x=box.cx;box.cx=(i%2?o.width:o.height)-box.cy;box.cy=x}
+  if(n%2){v.width=o.height;v.height=o.width}const g=v.getContext('2d');g.save();g.translate(v.width/2,v.height/2);g.rotate(n*Math.PI/2);g.drawImage(o,-o.width/2,-o.height/2);g.restore();
+}
+/* only the middle piece of the photo, made small, turned the right way */
+function piece(n,z=.86){
+  const v=$('camV'),side=Math.min(v.width,v.height)*z,o=document.createElement('canvas');o.width=o.height=1000;
+  const g=o.getContext('2d',{willReadFrequently:true});g.translate(500,500);g.rotate(n*Math.PI/2);g.scale(1000/side,1000/side);g.drawImage(v,-box.cx,-box.cy);
+  return{c:o,side};
+}
+/* go through the words found in a picture, zoom in on each likely one and read it again. Two readings must agree to be sure. */
+async function zoomWords(c,d,k,live){
+  let maybe=null;const L=c.width,H=c.height;
+  for(const w of d.words||[]){
+    const t=w.text.replace(/[^RA0-9]/g,'');if(!/RA|A\d|\d{3}/.test(t))continue;
+    const b=w.bbox,h=(b.y1-b.y0)/k,W=(b.x1-b.x0)/k;if(h<9||h>H*.95)continue;
+    const x0=Math.max(0,b.x0/k-W*.35-h*.6),x1=Math.min(L,b.x1/k+W*.35+h*.6),y0=Math.max(0,b.y0/k-h*.45),y1=Math.min(H,b.y1/k+h*.45),got={},at={x:(x0+x1)/2,y:(y0+y1)/2,w:(x1-x0)*1.15};
+    const first=t.match(/RA(\d{3})(?!\d)/);if(first)got['RA'+first[1]]=1;
+    for(const px of[52,80,38]){
+      const r=((await ocr(crisp(c,x0/L,y0/H,(x1-x0)/L,(y1-y0)/H,Math.min(5,px/h)),true,'7')).replace(/[^RA0-9]/g,'').match(/RA(\d{3})(?!\d)/)||[])[1];if(!live())return null;
+      if(r)got['RA'+r]=(got['RA'+r]||0)+1;
+      const a=Object.entries(got);if(a.length===1&&a[0][1]>=2)return{v:a[0][0],sure:true,...at};
+    }
+    const a=Object.entries(got).sort((x,y)=>y[1]-x[1]);if(a.length&&!maybe&&(a.length===1||a[0][1]>a[1][1]))maybe={v:a[0][0],sure:false,...at};
+  }
+  return maybe;
+}
+async function hunt(me){
+  const live=()=>box===me&&!me.moves&&!me.done,num=me.num;$('camMsg').textContent='Reading…';let maybe=null;
+  const go=(n,x,y,w,side)=>{spin(n);const q=side/1000;me.cx+=(x-500)*q;me.cy+=(y-500)*q;me.k=mid().w/(w*q);place()};
+  try{
+    if(num){const p=piece(0),b=norm(await quick(p.c));if(!live())return;if(/^RA\d{3}$/.test(b)){found(me,[b],true);return}}
+    for(const[n,k,z]of num?[[0,1,.86],[1,1,.86],[3,1,.86],[2,1,.86],[0,.6,.86],[1,.6,.86],[3,.6,.86],[2,.6,.86],[0,1,.5],[1,1,.5],[3,1,.5],[2,1,.5]]:[[0,1,.86],[0,.6,.86],[1,1,.86],[3,1,.86],[2,1,.86]]){
+      const p=piece(n,z),d=await ocrData(crisp(p.c,0,0,1,1,k),num,num?'11':'6');if(!live())return;
+      if(!num){
+        const m=match(d.text);if(!m.length)continue;
+        const near_=(d.words||[]).filter(w=>parts(m[0]).some(q=>parts(w.text).some(z=>near(q,z)>.7))).map(w=>w.bbox);
+        if(near_.length){const a=Math.min(...near_.map(b=>b.x0))/k,z=Math.max(...near_.map(b=>b.x1))/k,t=Math.min(...near_.map(b=>b.y0))/k,u=Math.max(...near_.map(b=>b.y1))/k;go(n,(a+z)/2,(t+u)/2,(z-a)*1.3,p.side)}
+        found(me,m,true);return;
+      }
+      const r=await zoomWords(p.c,d,k,live);if(!live())return;
+      if(r?.sure){go(n,r.x,r.y,r.w,p.side);found(me,[r.v],true);return}
+      if(r)maybe=[r.v,n,r.x,r.y,r.w,p.side];
+      if(maybe){go(...maybe.slice(1));found(me,[maybe[0]],false);return}
+    }
+    $('camMsg').textContent='Drag or pinch the photo so the '+(num?'number':'name')+' fills the box';
+  }catch(e){if(live())$('camMsg').textContent='Couldn’t load the reader. Check your signal, or tap Type it.'}
+}
+async function readBox(me){
+  const turn=me.turn=(me.turn||0)+1,live=()=>box===me&&me.turn===turn&&!me.done;
+  $('camUse').hidden=true;$('camMsg').textContent='Reading…';
+  try{
+    const f=boxed();
+    if(me.num){
+      const b=norm(await quick(f));if(!live())return;if(/^RA\d{3}$/.test(b)){found(me,[b],true);return}
+      let maybe=null;
+      for(const[a,k,m]of[[1,.7,'11'],[.62,1,'11'],[.42,1.4,'11'],[1,.4,'6'],[1,1,'11']]){
+        const c=a<1?part(f,(1-a)/2,(1-a)/2,a,a,1):f,r=await zoomWords(c,await ocrData(crisp(c,0,0,1,1,k),true,m),k,live);if(!live())return;
+        if(r?.sure){found(me,[r.v],true);return}maybe||=r;
+      }
+      if(maybe){found(me,[maybe.v],false);return}
+    }else for(const[k,p]of[[1,'6'],[.6,'6'],[1,'11']]){
+      const m=match(await ocr(crisp(f,0,0,1,1,k),false,p));if(!live())return;if(m.length){found(me,m,true);return}
+    }
+    if(me.live&&!me.moves){me.live=false;await hunt(me);return}
+    if($('camUse').hidden)$('camMsg').textContent='Drag or pinch the photo so the '+(me.num?'number':'name')+' fills the box';
+  }catch(e){if(live())$('camMsg').textContent='Couldn’t load the reader. Check your signal, or tap Type it.'}
+}
+let settle;
+const moved=()=>{if(!box?.ready||box.done)return;box.moves++;box.turn=(box.turn||0)+1;$('camUse').hidden=true;place();clearTimeout(settle);const me=box;settle=setTimeout(()=>{if(box===me&&!me.ptr.size)readBox(me)},450)};
+const zoom=f=>{if(box?.ready&&!box.done){box.k*=f;moved()}};
+$('camTurn').onclick=()=>{if(box?.ready&&!box.done){spin(1);moved()}};
+$('camIn').onclick=()=>zoom(1.35);$('camOut').onclick=()=>zoom(1/1.35);
+$('cam').addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.1:1/1.1)},{passive:false});
+$('cam').addEventListener('pointerdown',e=>{if(!box?.ready||e.target.closest('button'))return;box.ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});try{$('cam').setPointerCapture(e.pointerId)}catch(_){}});
+$('cam').addEventListener('pointermove',e=>{
+  if(!box||!box.ptr.has(e.pointerId)||box.done)return;
+  const span=()=>{const[a,b]=[...box.ptr.values()];return b?Math.hypot(a.x-b.x,a.y-b.y):0},n=box.ptr.size,was=box.ptr.get(e.pointerId),s0=span();
+  box.cx-=(e.clientX-was.x)/n/box.k;box.cy-=(e.clientY-was.y)/n/box.k;box.ptr.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(n===2&&s0>0)box.k*=span()/s0;moved();
+});
+for(const t of['pointerup','pointercancel'])$('cam').addEventListener(t,e=>{if(box?.ptr.delete(e.pointerId)&&box.moves)moved()});
+addEventListener('resize',()=>place());
+$('camX').onclick=closeBox;$('cam').onclose=closeBox;
+$('camGo').onclick=()=>{if(eye?.st)take();else if(plain||noEye())shoot('box');else aim()};
+$('camL').onclick=()=>{const num=job.kind==='number';closeBox();if(num&&(mode==='ret'||needsNumber())){$('numbox').focus();return}$('alt').click()};
+/* fast check for a barcode inside the box; used only if it holds the RA number */
+async function quick(c){
+  if('BarcodeDetector'in window)try{const d=new BarcodeDetector();for(const b of await d.detect(c))if(/^RA\d{3}$/.test(norm(b.rawValue)))return b.rawValue}catch(e){}
+  return'';
+}
+function snap(){
+  readErr='';status();const at=cur;
+  if(mode==='ret')job={kind:'number',done:v=>finish(v,Date.now())};
+  else if(!cur||needsNumber())job={kind:'number',done:v=>{
+    let id=cur;if(!id||!rows.has(id)){id=cur=add();$('find').value=''}
+    const r=rows.get(id);r.number=v;r.numberCheck=false;save(id);draw()}};
+  else job={kind:'name',done:m=>{if(cur===at){read_=m;draw()}}};
+  plain=false;aim();
+}
+
+/* ---------- actions ---------- */
+function add(){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);rows.set(id,{id,number:'',name:'',numberCheck:false,nameCheck:false,at:Date.now(),returnedAt:0});return id}
+function shoot(t){target=t;$('photo').value='';$('photo').click()}
+$('snap').onclick=snap;
+$('numform').onsubmit=e=>{
+  e.preventDefault();const v=tidy($('numbox').value);if(!/\d/.test(v)){$('numbox').focus();return}
+  $('numbox').value='';$('numbox').blur();readErr='';
+  if(mode==='ret'){finish(v,Date.now());return}
+  const r=rows.get(cur);if(!r)return;r.number=v;r.numberCheck=false;save(r.id);status();draw();
+};
+$('photo').onchange=()=>{
+  const file=$('photo').files[0];if(!file)return;
+  if(target==='box'){target=null;openBox(file);return}
+  let id,f;
+  if(target&&rows.has(target.id)){id=target.id;f=target.f;if(id===cur&&f==='name')cur=null}
+  else if(mode==='ret'){giveBack(file);return}
+  else if(cur&&rows.has(cur)){
+    reading=true;readErr='';status();draw();const at=cur;
+    extract(file,'name').then(x=>{if(cur===at)read_=x.all},e=>{readErr=why(e)}).finally(()=>{reading=false;status();draw()});return;
+  }
+  else{id=cur=add();f='number';$('find').value='';save(id)}
+  target=null;read(id,f,file);
+};
+$('alt').onclick=()=>{
+  if(needsNumber()){const id=cur;cur=null;readErr='';status();remove([id],'Cancelled');return}
+  if(!cur){cur=add();$('find').value='';save(cur);draw();$('numbox').focus();return}
+  const id=cur;cur=null;save(id);$('find').value='';edit([id]);els.get(id).name.i.focus();
+};
+let undo=null,tt;
+function toast(t,fn){undo=fn;$('toastText').textContent=t;$('undo').hidden=!fn;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,fn?8000:2500)}
+$('undo').onclick=()=>{$('toast').hidden=true;undo?.()};
+function remove(ids,t){
+  const old=ids.map(i=>rows.get(i)).filter(Boolean);
+  for(const i of ids){clearTimeout(timers[i]);rows.delete(i);save(i)}
+  draw();toast(t,()=>{for(const r of old){rows.set(r.id,r);save(r.id)}draw()});
+}
+$('find').oninput=draw;
+$('older').onclick=()=>{older=!older;draw();$('wrap').scrollLeft=0};
+let lastW=innerWidth;addEventListener('resize',()=>{if(innerWidth!==lastW){lastW=innerWidth;draw()}});
+$('done').onclick=()=>$('edit').close();
+$('edit').onclose=()=>{open.clear();draw()};
+function setMode(m){mode=m;last='';readErr='';try{localStorage.setItem('mode',m)}catch(e){}status();draw()}
+$('mOut').onclick=()=>setMode('out');$('mRet').onclick=()=>setMode('ret');
+try{if(localStorage.getItem('mode')==='ret')mode='ret'}catch(e){}
+const full=t=>{if(!t)return'';const d=new Date(t),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${d.getHours()%12||12}:${p(d.getMinutes())} ${d.getHours()<12?'AM':'PM'}`};
+function table(){
+  const{cols,people}=matrix(list().filter(r=>r.name||r.number)),num=(p,r)=>p.numbers.length>1&&r.number?' ('+r.number+')':'';
+  return{cols,people,head:[['Name','Number',...cols.flatMap(c=>[dayName(c.d),''])],['','',...cols.flatMap(()=>['Given','Returned'])]],
+    body:people.map(p=>[p.name,p.numbers.join(', '),...p.cells.flatMap(r=>r?[full(r.at)+num(p,r),full(r.returnedAt)||'Not returned']:['',''])])};
+}
+$('copy').onclick=async()=>{
+  const safe=s=>s.replace(/[\t\n]/g,' ').replace(/^[=+@-]+/,'');
+  const num=s=>/^(0\d+|\d{12,})$/.test(s)?'="'+s+'"':safe(s);
+  const{head,body}=table();
+  try{await navigator.clipboard.writeText([...head,...body.map(r=>[safe(r[0]),num(r[1]),...r.slice(2)])].map(r=>r.join('\t')).join('\n'));toast('Copied. Paste into any spreadsheet.')}
+  catch(e){toast('Copying isn’t allowed here.')}
+};
+let lib;
+const sheets=()=>lib||=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js';s.onload=ok;s.onerror=()=>{lib=null;no({})};document.head.append(s)});
+$('xlsx').onclick=async()=>{
+  try{
+    await sheets();
+    const{cols,people,head,body}=table(),ws=XLSX.utils.aoa_to_sheet([...head,...body]);
+    ws['!cols']=[{wch:26},{wch:16},...cols.flatMap(()=>[{wch:21},{wch:21}])];
+    ws['!merges']=cols.map((c,i)=>({s:{r:0,c:2+i*2},e:{r:0,c:3+i*2}}));
+    const at=(r,c)=>{const k=XLSX.utils.encode_cell({r,c});return ws[k]||={t:'s',v:''}},yellow={fill:{patternType:'solid',fgColor:{rgb:'FFE27A'}}};
+    for(let c=0;c<2+cols.length*2;c++)for(const r of[0,1])at(r,c).s={font:{bold:true}};
+    people.forEach((p,i)=>p.cells.forEach((r,j)=>{if(r&&!r.returnedAt)for(const c of[0,1,2+j*2,3+j*2])at(i+2,c).s=yellow}));
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'List');
+    const d=new Date(),p=n=>String(n).padStart(2,'0');
+    await downloads.save({filename:`given-returned-log-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.xlsx`,data:XLSX.write(wb,{type:'array',bookType:'xlsx'})});
+  }catch(e){if(e?.code!=='declined')toast('Couldn’t save the file here. Use Copy instead.')}
+};
+
+/* ---------- start ---------- */
+downloads=saveFile;
+function start(t){
+  token=t;$('login').hidden=true;$('app').hidden=false;$('meText').textContent='Signed in as '+t.split('|')[0];
+  db=store;ver='';[...dirty].forEach(save);call('roster',t).then(a=>{if(a.auth){roster=JSON.parse(a.list);draw()}}).catch(()=>{});
+  const slow=setTimeout(()=>{listErr='Still loading the log. New entries will save when it connects.';status()},12000);
+  db.collection('rows').onSnapshot(s=>{
+    const ids=new Set();
+    for(const x of s.docs){ids.add(x.id);if(!dirty.has(x.id)){const v=x.data();rows.set(x.id,{id:x.id,number:String(v.number??''),name:String(v.name??''),numberCheck:!!rows.get(x.id)?.numberCheck,nameCheck:!!rows.get(x.id)?.nameCheck,at:Number(v.at)||0,returnedAt:Number(v.returnedAt)||0,givenBy:String(v.givenBy||''),returnedBy:String(v.returnedBy||'')})}}
+    clearTimeout(slow);listErr='';
+    for(const i of[...rows.keys()])if(!ids.has(i)&&!dirty.has(i))rows.delete(i);
+    if(!loaded)loaded=true;
+    status();draw();
+  });
+  draw();
+  /* get the number reader ready in the background */
+  setTimeout(()=>{const c=document.createElement('canvas');c.width=c.height=40;ocr(c,true).catch(()=>{})},1500);
+}
+let step=1;
+function stage(n){step=n;$('lone').hidden=n===2;$('ltwo').hidden=n===1;$('lback').hidden=n===1;$('lgo').textContent=n===1?'Email me a code':'Sign in';$('lmsg').textContent='';
+  $('lhelp').textContent=n===1?'Sign in with the email address you were added with.':'We sent a code to '+$('lemail').value.trim()+'. Look for an email called “Your radio log code”. Check spam too.';if(n===2){$('lcode').value='';$('lcode').focus()}}
+$('lback').onclick=()=>{keep('radioWait',null);stage(1)};
+$('lform').onsubmit=async e=>{
+  e.preventDefault();$('lgo').disabled=true;$('lmsg').textContent=step===1?'Sending…':'Checking…';
+  try{
+    if(step===1){const a=await call('requestCode',$('lemail').value);if(a.ok){keep('radioWait',Date.now()+'|'+$('lemail').value.trim());stage(2)}else $('lmsg').textContent=a.msg}
+    else{const a=await call('verifyCode',$('lemail').value,$('lcode').value);if(a.ok){keep('radioWait',null);keep('radioToken',a.token);stage(1);start(a.token)}else $('lmsg').textContent=a.msg}
+  }catch(x){$('lmsg').textContent='Something went wrong. Try again.'}
+  $('lgo').disabled=false;
+};
+$('out').onclick=()=>{signOut('Signed out.');rows.clear();server.clear();dirty.clear();failed.clear();cur=null;loaded=false;draw()};
+/* phones often reload the page while someone is in their mail app: come back to the code box */
+const w=recall('radioWait').split('|');
+if(recall('radioToken'))start(recall('radioToken'));
+else if(w[1]&&Date.now()-w[0]<6e5){$('lemail').value=w[1];stage(2)}
+}
+</script>
+</body>
+</html>
