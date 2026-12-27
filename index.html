@@ -38,8 +38,9 @@ button{cursor:pointer;background:none;border:0;min-height:44px;padding:0 12px;bo
 #camBar button{color:#fff;font-weight:600;font-size:18px;min-height:54px}#camGo{background:#fff;color:#000!important;border-radius:27px;padding:0 22px;white-space:nowrap}
 #camZoom{position:absolute;right:16px;top:calc(40% + min(14vw,90px) + 64px);display:grid;gap:10px}#camZoom svg{display:block;margin:auto}#camZoom button{width:56px;height:56px;border-radius:50%;background:rgb(0 0 0/.7);border:2px solid #fff;color:#fff;font-size:30px;line-height:1;padding:0}
 #camUse{position:absolute;left:50%;transform:translateX(-50%);top:calc(40% + min(14vw,90px) + 56px);background:#5dffa0;color:#000;font-weight:700;font-size:20px;min-height:56px;border-radius:28px;padding:0 26px;max-width:calc(100% - 170px)}
+#ask{width:min(92vw,420px);border:0;border-radius:18px;padding:22px 18px;background:var(--bg);color:var(--ink);margin:12vh auto auto}#ask::backdrop{background:rgb(0 0 0/.6)}#ask h2{font-size:24px;margin-bottom:14px}#ask label{display:block;font-weight:600;margin-bottom:6px}#ask input{width:100%;min-height:56px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);padding:0 14px;font-size:20px;font-weight:600}#askMsg{color:var(--warn);font-weight:600;margin:6px 0;min-height:24px}#ask button{width:100%;min-height:54px;font-weight:600}#ask .yes{background:var(--btn);color:var(--onbtn);border-radius:14px;font-size:18px}#askNew{margin-top:6px;text-decoration:underline}
 #cam :focus-visible{outline-color:#fff}
-#numform{margin-top:12px}#numform label{display:block;font-weight:600;margin-bottom:6px}#numform div{display:flex;gap:8px}#numform input{flex:1;min-height:54px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);padding:0 14px;font-size:20px;font-weight:600}#numform button{background:var(--btn);color:var(--onbtn);font-weight:600;min-height:54px;padding:0 22px}
+#numform,#nameform{margin-top:12px}#numform label,#nameform label{display:block;font-weight:600;margin-bottom:6px}#numform div,#nameform div{display:flex;gap:8px}#numform input,#nameform input{flex:1;min-height:54px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);padding:0 14px;font-size:20px;font-weight:600}#numform button,#nameform button{background:var(--btn);color:var(--onbtn);font-weight:600;min-height:54px;padding:0 22px}
 #picks{display:grid;gap:8px;margin-top:10px}#picks button{background:var(--bg);border:2px solid var(--ink);font-weight:600;min-height:54px;overflow-wrap:anywhere}#picks small{display:block;font-weight:400;font-size:13px}
 .me{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:14px;color:var(--soft)}.me span{overflow-wrap:anywhere}
 .scan{background:var(--mint);padding-block:20px 12px}
@@ -73,6 +74,7 @@ button{cursor:pointer;background:none;border:0;min-height:44px;padding:0 12px;bo
   </button>
   <form id="numform" hidden><label for="numbox" id="numlab">Radio number</label><div><input id="numbox" inputmode="numeric" autocomplete="off" maxlength="20" placeholder="Example: 109"><button type="submit">Save</button></div></form>
   <div id="picks"></div>
+  <form id="nameform" hidden><label for="namebox">Or type the name</label><div><input id="namebox" autocomplete="off" autocapitalize="words" spellcheck="false" maxlength="120" list="names" placeholder="First and last name"><button type="submit">Save</button></div></form>
   <div class="alt"><button id="alt" type="button">Type a row instead</button></div>
   <input id="photo" type="file" accept="image/*" capture="environment" hidden aria-label="Take photo">
 </div></section>
@@ -142,6 +144,7 @@ td .again{font-size:14px;text-decoration:underline;padding:0 6px}
 <div id="camBox"></div><p id="camTop"></p><p id="camMsg" role="status"></p><button id="camUse" type="button" hidden></button>
 <div id="camZoom"><button id="camOut" type="button" aria-label="Smaller">&minus;</button><button id="camIn" type="button" aria-label="Bigger">+</button><button id="camTurn" type="button" aria-label="Turn photo"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></svg></button></div>
 <div id="camBar"><button id="camX" type="button">Close</button><button id="camGo" type="button">New photo</button><button id="camL" type="button">Type it</button></div></dialog>
+<dialog id="ask" aria-labelledby="askHead"><form id="askForm" novalidate><h2 id="askHead"></h2><label for="askBox" id="askLab"></label><input id="askBox" autocomplete="off" spellcheck="false" maxlength="120"><p id="askMsg" role="alert"></p><button class="yes" type="submit">Save</button><button id="askNew" type="button">Take the photo again</button></form></dialog>
 <datalist id="names"></datalist>
 <div id="toast" role="status" hidden><span id="toastText"></span><button id="undo" type="button">Undo</button></div>
 
@@ -152,7 +155,7 @@ const $=i=>document.getElementById(i);
 const rows=new Map(),els=new Map(),busy=new Set(),dirty=new Set(),failed=new Set(),chain={},timers={};
 let db=null,sample=null,downloads=null,cur=null,target=null,mode='out',last='',open=new Set(),older=false,loaded=false,listErr='',readErr='';
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
-const list=()=>[...rows.values()].sort((a,b)=>b.at-a.at);
+const list=()=>[...rows.values()].filter(r=>!drafts.has(r.id)).sort((a,b)=>b.at-a.at);
 
 /* ---------- talking to the spreadsheet ---------- */
 /* on Google's own page the script is called directly; anywhere else it is called over the web */
@@ -204,7 +207,11 @@ const saveFile={save:async({filename,data})=>{const a=document.createElement('a'
 
 /* ---------- saving: one document per row, one write at a time ---------- */
 let lastEdit=0;
+/* a handout is only a draft on this phone until it has both a number and a name */
+const drafts=new Set(),okName=v=>/\p{L}/u.test(v),okNumber=v=>/\d/.test(v),whole=r=>!!r&&okName(r.name)&&okNumber(r.number);
+function holdDraft(){const r=cur&&drafts.has(cur)&&rows.get(cur);keep('radioDraft',r&&r.number?JSON.stringify(r):null)}
 function save(id){
+  if(drafts.has(id)){if(rows.has(id)&&!whole(rows.get(id)))return;drafts.delete(id);if(!rows.has(id))return}
   lastEdit=Date.now();
   dirty.add(id);
   if(!db)return;
@@ -231,8 +238,9 @@ function cell(r,f){
   i.id=f+'-'+r.id;i.autocomplete='off';i.spellcheck=false;i.setAttribute('aria-label',f==='name'?'Name':'Number');
   if(f==='number')i.className='num';else{i.className='who';i.setAttribute('list','names')}
   n.className='note';a.className='again';a.type='button';a.textContent='Take photo';
-  i.oninput=()=>{const x=rows.get(r.id);if(!x)return;x[f]=i.value;x[f+'Check']=false;clearTimeout(timers[r.id]);dirty.add(r.id);timers[r.id]=setTimeout(()=>save(r.id),500);notes()};
-  i.onchange=()=>{const x=rows.get(r.id);if(!x)return;x[f]=f==='number'?tidy(i.value):i.value.trim();clearTimeout(timers[r.id]);save(r.id);draw()};
+  const fine=f==='name'?okName:okNumber;i.onfocus=()=>{i.was=rows.get(r.id)?.[f]||''};
+  i.oninput=()=>{const x=rows.get(r.id);if(!x)return;clearTimeout(timers[r.id]);if(!fine(i.value))return;x[f]=i.value;x[f+'Check']=false;clearTimeout(timers[r.id]);dirty.add(r.id);timers[r.id]=setTimeout(()=>save(r.id),500);notes()};
+  i.onchange=()=>{const x=rows.get(r.id);if(!x)return;if(!fine(i.value)){clearTimeout(timers[r.id]);if(i.was&&i.was!==x[f]){x[f]=i.was;save(r.id)}i.value=x[f];toast(f==='name'?'The name can’t be blank':'The radio number can’t be blank');draw();return}x[f]=f==='number'?tidy(i.value):i.value.trim();clearTimeout(timers[r.id]);save(r.id);draw()};
   a.onclick=()=>{job={kind:f,done:v=>{const x=rows.get(r.id);if(!x)return;x[f]=f==='name'?v[0]:v;x[f+'Check']=f==='name';if(f==='name'&&cur===r.id)cur=null;save(r.id);draw()}};plain=false;aim()};
   td.append(i,n,a);return{td,i,n,a};
 }
@@ -303,10 +311,11 @@ function picks(r){
   for(const n of read_)put(n,'Read from your photo');
   if(r.number){for(const[n,x]of roster)if(x&&norm(x)===norm(r.number))put(n,'Assigned '+r.number);const b=before(r);if(b)put(b.name,'Had it last')}
   box.replaceChildren(...list.slice(0,5).map(([n,why])=>{const b=el('button','','Give to '+n);b.type='button';b.append(el('small','',why));
-    b.onclick=()=>{const x=rows.get(r.id);if(!x)return;x.name=n;x.nameCheck=false;cur=null;read_=[];save(x.id);draw();toast(n+' has it now')};return b}));
+    b.onclick=()=>{$('namebox').value='';readErr='';give(r.id,n)};return b}));
 }
 const needsNumber=()=>mode==='out'&&!!cur&&!!rows.get(cur)&&!rows.get(cur).number;
 function draw(){
+  holdDraft();
   const q=$('find').value.trim().toLowerCase(),all=grouped(),body=$('body');
   for(const[id,e]of els)if(!rows.has(id)){e.tr.remove();els.delete(id)}
   let prev=null,was=null;
@@ -354,9 +363,9 @@ function draw(){
   $('hint').textContent=r?(busy.has(cur+'number')?'Reading the barcode. No need to wait.':r.number?(twin(r)?r.number+' is still marked as with '+(twin(r).name||'someone')+'. Check it first.':'For number '+r.number):'Number not read yet. You can fix it below.'):'Then you’ll pick who it’s for.';
   $('snapText').textContent=r?(reading?'Reading…':'Scan name'):'Scan number';
   $('icoCode').toggleAttribute('hidden',!!r);$('icoName').toggleAttribute('hidden',!r);
-  $('alt').textContent=r?'Type the name instead':'Type the number instead';
-  const need=needsNumber();picks(mode==='out'&&!need?r:null);$('numform').hidden=!(need||mode==='ret');$('numlab').textContent=need?'Radio number':'Or type the radio number';
-  if(need){const b=busy.has(cur+'number');$('title').textContent=b?'Reading the number…':'Type the radio number';$('hint').textContent=b?'You can also type the number now.':'Every radio needs its number. Type it, or scan again.';$('snapText').textContent=b?'Reading…':'Scan number';$('icoCode').removeAttribute('hidden');$('icoName').setAttribute('hidden','');$('alt').textContent='Cancel this one'}
+  $('alt').textContent=r?'Cancel this one':'Type the number instead';
+  const need=needsNumber();picks(mode==='out'&&!need?r:null);$('nameform').hidden=!(mode==='out'&&r&&!need);$('numform').hidden=!(need||mode==='ret');$('numlab').textContent=need?'Radio number':'Or type the radio number';
+  if(need){const b=busy.has(cur+'number');$('title').textContent=b?'Reading the number…':'Type the radio number';$('hint').textContent=b?'You can also type the number now.':'Every radio needs its number. Type it, or scan again.';$('snapText').textContent=b?'Reading…':'Scan number';$('icoCode').removeAttribute('hidden');$('icoName').setAttribute('hidden','');}
   $('names').replaceChildren(...[...new Set([...all.map(x=>x.name.trim()),...roster.map(x=>x[0])].filter(Boolean))].sort().map(n=>{const o=document.createElement('option');o.value=n;return o}));
   const ret=mode==='ret';$('mOut').setAttribute('aria-pressed',!ret);$('mRet').setAttribute('aria-pressed',ret);$('alt').parentNode.style.visibility=ret?'hidden':'';
   if(ret){$('title').textContent=last||'Snap what came back';$('hint').textContent=last?'Snap the next one when you’re ready.':'Scan its number to mark it returned.';$('snapText').textContent='Returned item';$('icoCode').removeAttribute('hidden');$('icoName').setAttribute('hidden','')}
@@ -368,8 +377,8 @@ const tidy=v=>/^RA\d{3}$/.test(norm(v))?norm(v):v.trim();
 function notes(){
   const seen={};for(const r of rows.values())if(r.number&&!r.returnedAt)seen[norm(r.number)]=(seen[norm(r.number)]||0)+1;
   for(const r of rows.values()){const e=els.get(r.id);if(!e)continue;
-    e.name.n.textContent=r.name&&r.nameCheck?'Check spelling':'';
-    e.number.n.textContent=r.number&&!r.returnedAt&&seen[norm(r.number)]>1?'Already given':r.number&&r.numberCheck?'Check digits':'';
+    e.name.n.textContent=!r.name?'Name needed':r.nameCheck?'Check spelling':'';
+    e.number.n.textContent=r.number&&!r.returnedAt&&seen[norm(r.number)]>1?'Already given':!r.number?'Number needed':r.numberCheck?'Check digits':'';
     for(const f of['name','number'])e[f].n.hidden=!e[f].n.textContent}
 }
 
@@ -593,8 +602,8 @@ async function hunt(me){
       if(r)maybe=[r.v,n,r.x,r.y,r.w,p.side];
       if(maybe){go(...maybe.slice(1));found(me,[maybe[0]],false);return}
     }
-    $('camMsg').textContent='Drag or pinch the photo so the '+(num?'number':'name')+' fills the box';
-  }catch(e){if(live())$('camMsg').textContent='Couldn’t load the reader. Check your signal, or tap Type it.'}
+    {$('camMsg').textContent='Drag or pinch the photo so the '+(num?'number':'name')+' fills the box';ask(me)}
+  }catch(e){if(live()){$('camMsg').textContent='Couldn’t load the reader. Check your signal, or tap Type it.';ask(me)}}
 }
 async function readBox(me){
   const turn=me.turn=(me.turn||0)+1,live=()=>box===me&&me.turn===turn&&!me.done;
@@ -614,8 +623,22 @@ async function readBox(me){
     }
     if(me.live&&!me.moves){me.live=false;await hunt(me);return}
     if($('camUse').hidden)$('camMsg').textContent='Drag or pinch the photo so the '+(me.num?'number':'name')+' fills the box';
-  }catch(e){if(live())$('camMsg').textContent='Couldn’t load the reader. Check your signal, or tap Type it.'}
+  }catch(e){if(live()){$('camMsg').textContent='Couldn’t load the reader. Check your signal, or tap Type it.';ask(me)}}
 }
+/* nothing readable in the photo: a pop-up to type it in, once per photo */
+function ask(me){
+  if(box!==me||me.done||me.asked)return;me.asked=true;const num=me.num,i=$('askBox');
+  $('askHead').textContent=num?'No radio number found':'No name found';$('askLab').textContent=num?'Type the radio number':'Type the name';
+  i.value='';i.placeholder=num?'Example: 109':'First and last name';i.inputMode=num?'numeric':'text';i.autocapitalize=num?'off':'words';num?i.removeAttribute('list'):i.setAttribute('list','names');
+  $('askMsg').textContent='';$('ask').showModal();i.focus();
+}
+$('askNew').onclick=()=>{$('ask').close();$('camGo').click()};
+$('askForm').onsubmit=e=>{
+  e.preventDefault();const num=job.kind==='number',v=num?tidy($('askBox').value):$('askBox').value.trim().replace(/\s+/g,' ');
+  if(!(num?okNumber(v):okName(v))){$('askMsg').textContent=num?'The radio number can’t be blank.':'The name can’t be blank.';$('askBox').focus();return}
+  $('ask').close();closeBox();readErr='';
+  if(num)job.done(v);else if($('edit').open)job.done([v]);else if(cur)give(cur,v);
+};
 let settle;
 const moved=()=>{if(!box?.ready||box.done)return;box.moves++;box.turn=(box.turn||0)+1;$('camUse').hidden=true;place();clearTimeout(settle);const me=box;settle=setTimeout(()=>{if(box===me&&!me.ptr.size)readBox(me)},450)};
 const zoom=f=>{if(box?.ready&&!box.done){box.k*=f;moved()}};
@@ -633,7 +656,7 @@ for(const t of['pointerup','pointercancel'])$('cam').addEventListener(t,e=>{if(b
 addEventListener('resize',()=>place());
 $('camX').onclick=closeBox;$('cam').onclose=closeBox;
 $('camGo').onclick=()=>{if(eye?.st)take();else if(plain||noEye())shoot('box');else aim()};
-$('camL').onclick=()=>{const num=job.kind==='number';closeBox();if(num&&(mode==='ret'||needsNumber())){$('numbox').focus();return}$('alt').click()};
+$('camL').onclick=()=>{const num=job.kind==='number';closeBox();if($('edit').open)return;if(!num){$('namebox').focus();return}if(mode==='ret'||needsNumber()){$('numbox').focus();return}if(!cur)$('alt').click()};
 /* fast check for a barcode inside the box; used only if it holds the RA number */
 async function quick(c){
   if('BarcodeDetector'in window)try{const d=new BarcodeDetector();for(const b of await d.detect(c))if(/^RA\d{3}$/.test(norm(b.rawValue)))return b.rawValue}catch(e){}
@@ -650,15 +673,21 @@ function snap(){
 }
 
 /* ---------- actions ---------- */
-function add(){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);rows.set(id,{id,number:'',name:'',numberCheck:false,nameCheck:false,at:Date.now(),returnedAt:0});return id}
+function add(){const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);drafts.add(id);rows.set(id,{id,number:'',name:'',numberCheck:false,nameCheck:false,at:Date.now(),returnedAt:0});return id}
 function shoot(t){target=t;$('photo').value='';$('photo').click()}
 $('snap').onclick=snap;
 $('numform').onsubmit=e=>{
-  e.preventDefault();const v=tidy($('numbox').value);if(!/\d/.test(v)){$('numbox').focus();return}
+  e.preventDefault();const v=tidy($('numbox').value);if(!okNumber(v)){readErr='The radio number can’t be blank.';status();$('numbox').focus();return}
   $('numbox').value='';$('numbox').blur();readErr='';
   if(mode==='ret'){finish(v,Date.now());return}
   const r=rows.get(cur);if(!r)return;r.number=v;r.numberCheck=false;save(r.id);status();draw();
 };
+$('nameform').onsubmit=e=>{
+  e.preventDefault();const v=$('namebox').value.trim().replace(/\s+/g,' '),r=cur&&rows.get(cur);if(!r)return;
+  if(!okName(v)){readErr='The name can’t be blank.';status();$('namebox').focus();return}
+  $('namebox').value='';$('namebox').blur();readErr='';give(r.id,v);
+};
+function give(id,n){const x=rows.get(id);if(!x)return;x.name=n;x.nameCheck=false;cur=null;read_=[];save(id);status();draw();toast(n+' has '+x.number+' now')}
 $('photo').onchange=()=>{
   const file=$('photo').files[0];if(!file)return;
   if(target==='box'){target=null;openBox(file);return}
@@ -673,9 +702,9 @@ $('photo').onchange=()=>{
   target=null;read(id,f,file);
 };
 $('alt').onclick=()=>{
-  if(needsNumber()){const id=cur;cur=null;readErr='';status();remove([id],'Cancelled');return}
-  if(!cur){cur=add();$('find').value='';save(cur);draw();$('numbox').focus();return}
-  const id=cur;cur=null;save(id);$('find').value='';edit([id]);els.get(id).name.i.focus();
+  readErr='';status();
+  if(cur){const id=cur;cur=null;read_=[];drafts.delete(id);rows.delete(id);$('namebox').value='';draw();toast('Cancelled. Nothing was saved.');return}
+  cur=add();$('find').value='';draw();$('numbox').focus();
 };
 let undo=null,tt;
 function toast(t,fn){undo=fn;$('toastText').textContent=t;$('undo').hidden=!fn;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,fn?8000:2500)}
@@ -683,7 +712,7 @@ $('undo').onclick=()=>{$('toast').hidden=true;undo?.()};
 function remove(ids,t){
   const old=ids.map(i=>rows.get(i)).filter(Boolean);
   for(const i of ids){clearTimeout(timers[i]);rows.delete(i);save(i)}
-  draw();toast(t,()=>{for(const r of old){rows.set(r.id,r);save(r.id)}draw()});
+  draw();toast(t,!old.every(whole)?null:()=>{for(const r of old){rows.set(r.id,r);save(r.id)}draw()});
 }
 $('find').oninput=draw;
 $('older').onclick=()=>{older=!older;draw();$('wrap').scrollLeft=0};
@@ -727,13 +756,15 @@ $('xlsx').onclick=async()=>{
 downloads=saveFile;
 function start(t){
   token=t;$('login').hidden=true;$('app').hidden=false;$('meText').textContent='Signed in as '+t.split('|')[0];
+  /* pick up a handout that was half done when the page closed */
+  try{const r=JSON.parse(recall('radioDraft')||'null');if(r&&!cur&&Date.now()-r.at<18e5){rows.set(r.id,r);drafts.add(r.id);cur=r.id}}catch(e){}
   db=store;ver='';[...dirty].forEach(save);call('roster',t).then(a=>{if(a.auth){roster=JSON.parse(a.list);draw()}}).catch(()=>{});
   const slow=setTimeout(()=>{listErr='Still loading the log. New entries will save when it connects.';status()},12000);
   db.collection('rows').onSnapshot(s=>{
     const ids=new Set();
     for(const x of s.docs){ids.add(x.id);if(!dirty.has(x.id)){const v=x.data();rows.set(x.id,{id:x.id,number:String(v.number??''),name:String(v.name??''),numberCheck:!!rows.get(x.id)?.numberCheck,nameCheck:!!rows.get(x.id)?.nameCheck,at:Number(v.at)||0,returnedAt:Number(v.returnedAt)||0,givenBy:String(v.givenBy||''),returnedBy:String(v.returnedBy||'')})}}
     clearTimeout(slow);listErr='';
-    for(const i of[...rows.keys()])if(!ids.has(i)&&!dirty.has(i))rows.delete(i);
+    for(const i of[...rows.keys()])if(!ids.has(i)&&!dirty.has(i)&&!drafts.has(i))rows.delete(i);
     if(!loaded)loaded=true;
     status();draw();
   });
@@ -753,7 +784,7 @@ $('lform').onsubmit=async e=>{
   }catch(x){$('lmsg').textContent='Something went wrong. Try again.'}
   $('lgo').disabled=false;
 };
-$('out').onclick=()=>{signOut('Signed out.');rows.clear();server.clear();dirty.clear();failed.clear();cur=null;loaded=false;draw()};
+$('out').onclick=()=>{signOut('Signed out.');rows.clear();drafts.clear();server.clear();dirty.clear();failed.clear();cur=null;loaded=false;draw()};
 /* phones often reload the page while someone is in their mail app: come back to the code box */
 const w=recall('radioWait').split('|');
 if(recall('radioToken'))start(recall('radioToken'));
