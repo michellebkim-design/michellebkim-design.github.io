@@ -291,7 +291,7 @@ function grid(all,q){
     for(const r of p.cells){
       const o=el('td','o'),i=el('td');
       if(r){
-        stamp(o,r.at,true);o.prepend(el('b','',r.number||'No #'));
+        stamp(o,r.at,true);o.append(el('b','',r.number||'No #'));
         if(r.returnedAt)stamp(i,r.returnedAt,true);
         else{o.classList.add('due');i.className='due';const k=el('button','','Return');k.type='button';k.onclick=()=>markIn(r.id);i.append(k)}
       }
