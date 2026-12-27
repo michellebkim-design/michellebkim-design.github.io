@@ -7,11 +7,11 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0c0b);--ink:light-dark(#0b0c0b,#f4f7f5);--soft:light-dark(#5b625e,#a5aea9);--line:light-dark(#dfe4e1,#2b302d);--mint:light-dark(#b8f5d0,#123d28);--btn:light-dark(#0b0c0b,#b8f5d0);--onbtn:light-dark(#fff,#0b0c0b);--due:light-dark(#ffe27a,#4d3d00);--warn:light-dark(#a33a00,#ffb287)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light dark;--bg:#fff;--ink:#0b0c0b;--soft:#5b625e;--line:#dfe4e1;--mint:#b8f5d0;--btn:#0b0c0b;--onbtn:#fff;--due:#ffe27a;--warn:#a33a00}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0c0b;--ink:#f4f7f5;--soft:#a5aea9;--line:#2b302d;--mint:#123d28;--btn:#b8f5d0;--onbtn:#0b0c0b;--due:#4d3d00;--warn:#ffb287}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:hidden;overflow-x:clip}
 h1,h2,.big{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.05;margin:0}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;min-height:44px;padding:0 12px;border-radius:10px}
@@ -35,9 +35,11 @@ button{cursor:pointer;background:none;border:0;min-height:44px;padding:0 12px;bo
 #cam p{position:absolute;left:16px;right:16px;text-align:center;margin:0;text-shadow:0 1px 4px #000}
 #camTop{top:max(28px,8vh);font:700 26px/1.2 "Space Grotesk",Inter,sans-serif}#camMsg{top:calc(40% + min(14vw,90px) + 18px);font-size:18px;font-weight:600}
 #camBar{position:absolute;left:0;right:0;bottom:max(28px,env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:1fr auto 1fr;align-items:center;justify-items:center}
-#camBar button{color:#fff;font-weight:600;font-size:18px;min-height:54px}#camGo{background:#fff;color:#000!important;border-radius:27px;padding:0 22px;white-space:nowrap}
+#camBar button{color:#fff;font-weight:600;font-size:18px;min-height:54px}#camBar button,#out{white-space:nowrap}#camBar button{padding:0 8px}#camGo{background:#fff;color:#000!important;border-radius:27px;padding:0 22px;white-space:nowrap}
 #camZoom{position:absolute;right:16px;top:calc(40% + min(14vw,90px) + 64px);display:grid;gap:10px}#camZoom svg{display:block;margin:auto}#camZoom button{width:56px;height:56px;border-radius:50%;background:rgb(0 0 0/.7);border:2px solid #fff;color:#fff;font-size:30px;line-height:1;padding:0}
 #camUse{position:absolute;left:50%;transform:translateX(-50%);top:calc(40% + min(14vw,90px) + 56px);background:#5dffa0;color:#000;font-weight:700;font-size:20px;min-height:56px;border-radius:28px;padding:0 26px;max-width:calc(100% - 170px)}
+@media (max-height:640px){#camTop{top:14px;font-size:20px}#camBar{bottom:max(12px,env(safe-area-inset-bottom,0px))}#cam.live #camGo{min-height:56px}#camZoom{gap:6px}#camZoom button{width:44px;height:44px}}
+@media (max-height:480px){#camBox{width:min(50vw,330px);height:min(24vw,96px)}#camMsg{top:calc(40% + 60px);font-size:16px}#camZoom{top:50%;transform:translateY(-50%)}#camUse{top:calc(40% + 92px);min-height:48px}#ask{margin-top:8px;padding:12px 16px}#askMsg{min-height:0}}
 #ask{width:min(92vw,420px);border:0;border-radius:18px;padding:22px 18px;background:var(--bg);color:var(--ink);margin:12vh auto auto}#ask::backdrop{background:rgb(0 0 0/.6)}#ask h2{font-size:24px;margin-bottom:14px}#ask label{display:block;font-weight:600;margin-bottom:6px}#ask input{width:100%;min-height:56px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);padding:0 14px;font-size:20px;font-weight:600}#askMsg{color:var(--warn);font-weight:600;margin:6px 0;min-height:24px}#ask button{width:100%;min-height:54px;font-weight:600}#ask .yes{background:var(--btn);color:var(--onbtn);border-radius:14px;font-size:18px}#askNew{margin-top:6px;text-decoration:underline}
 #cam :focus-visible{outline-color:#fff}
 #numform,#nameform{margin-top:12px}#numform label,#nameform label{display:block;font-weight:600;margin-bottom:6px}#numform div,#nameform div{display:flex;gap:8px}#numform input,#nameform input{flex:1;min-height:54px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);padding:0 14px;font-size:20px;font-weight:600}#numform button,#nameform button{background:var(--btn);color:var(--onbtn);font-weight:600;min-height:54px;padding:0 22px}
