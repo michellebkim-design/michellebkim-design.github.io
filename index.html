@@ -40,7 +40,8 @@ button{cursor:pointer;background:none;border:0;min-height:44px;padding:0 12px;bo
 #camUse{position:absolute;left:50%;transform:translateX(-50%);top:calc(40% + min(14vw,90px) + 56px);background:#5dffa0;color:#000;font-weight:700;font-size:20px;min-height:56px;border-radius:28px;padding:0 26px;max-width:calc(100% - 170px)}
 @media (max-height:640px){#camTop{top:14px;font-size:20px}#camBar{bottom:max(12px,env(safe-area-inset-bottom,0px))}#cam.live #camGo{min-height:56px}#camZoom{gap:6px}#camZoom button{width:44px;height:44px}}
 @media (max-height:480px){#camBox{width:min(50vw,330px);height:min(24vw,96px)}#camMsg{top:calc(40% + 60px);font-size:16px}#camZoom{top:50%;transform:translateY(-50%)}#camUse{top:calc(40% + 92px);min-height:48px}#ask{margin-top:8px;padding:12px 16px}#askMsg{min-height:0}}
-#ask{width:min(92vw,420px);border:0;border-radius:18px;padding:22px 18px;background:var(--bg);color:var(--ink);margin:12vh auto auto}#ask::backdrop{background:rgb(0 0 0/.6)}#ask h2{font-size:24px;margin-bottom:14px}#ask label{display:block;font-weight:600;margin-bottom:6px}#ask input{width:100%;min-height:56px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);padding:0 14px;font-size:20px;font-weight:600}#askMsg{color:var(--warn);font-weight:600;margin:6px 0;min-height:24px}#ask button{width:100%;min-height:54px;font-weight:600}#ask .yes{background:var(--btn);color:var(--onbtn);border-radius:14px;font-size:18px}#askNew{margin-top:6px;text-decoration:underline}
+#ask,#dup{width:min(92vw,420px);border:0;border-radius:18px;padding:22px 18px;background:var(--bg);color:var(--ink);margin:12vh auto auto}#ask::backdrop,#dup::backdrop{background:rgb(0 0 0/.6)}#ask h2,#dup h2{font-size:24px;margin-bottom:14px}#ask label{display:block;font-weight:600;margin-bottom:6px}#ask input{width:100%;min-height:56px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);padding:0 14px;font-size:20px;font-weight:600}#askMsg{color:var(--warn);font-weight:600;margin:6px 0;min-height:24px}#ask button,#dup button{width:100%;min-height:54px;font-weight:600}#ask .yes,#dup .yes{background:var(--btn);color:var(--onbtn);border-radius:14px;font-size:18px}#askNew,#dupNo{margin-top:6px;text-decoration:underline}
+#dup p{margin:0 0 18px;font-size:17px}
 #cam :focus-visible{outline-color:#fff}
 #numform,#nameform{margin-top:12px}#numform label,#nameform label{display:block;font-weight:600;margin-bottom:6px}#numform div,#nameform div{display:flex;gap:8px}#numform input,#nameform input{flex:1;min-height:54px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);padding:0 14px;font-size:20px;font-weight:600}#numform button,#nameform button{background:var(--btn);color:var(--onbtn);font-weight:600;min-height:54px;padding:0 22px}
 #picks{display:grid;gap:8px;margin-top:10px}#picks button{background:var(--bg);border:2px solid var(--ink);font-weight:600;min-height:54px;overflow-wrap:anywhere}#picks small{display:block;font-weight:400;font-size:13px}
@@ -147,6 +148,7 @@ td .again{font-size:14px;text-decoration:underline;padding:0 6px}
 <div id="camZoom"><button id="camOut" type="button" aria-label="Smaller">&minus;</button><button id="camIn" type="button" aria-label="Bigger">+</button><button id="camTurn" type="button" aria-label="Turn photo"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.5-5.8M20 3v5h-5"/></svg></button></div>
 <div id="camBar"><button id="camX" type="button">Close</button><button id="camGo" type="button">New photo</button><button id="camL" type="button">Type it</button></div></dialog>
 <dialog id="ask" aria-labelledby="askHead"><form id="askForm" novalidate><h2 id="askHead"></h2><label for="askBox" id="askLab"></label><input id="askBox" autocomplete="off" spellcheck="false" maxlength="120"><p id="askMsg" role="alert"></p><button class="yes" type="submit">Save</button><button id="askNew" type="button">Take the photo again</button></form></dialog>
+<dialog id="dup" aria-labelledby="dupHead"><h2 id="dupHead"></h2><p id="dupText"></p><button class="yes" id="dupYes" type="button">Mark it returned and continue</button><button id="dupNo" type="button">Use a different radio</button></dialog>
 <datalist id="names"></datalist>
 <div id="toast" role="status" hidden><span id="toastText"></span><button id="undo" type="button">Undo</button></div>
 
@@ -224,7 +226,7 @@ function save(id){
       try{await go()}catch(e){if(e?.code!=='unavailable')throw e;await wait(600+Math.random()*600);await go()}
       failed.delete(id);
       if(JSON.stringify(rows.get(id))===seen)dirty.delete(id);
-    }catch(e){failed.add(id);if(e?.code!=='auth')setTimeout(()=>{if(failed.has(id)&&token)save(id)},3000+Math.random()*4000)}
+    }catch(e){const m=/TAKEN\|[^|]*\|.*/.exec(e?.message||'');if(m&&refused(id,m[0]))return;failed.add(id);if(e?.code!=='auth')setTimeout(()=>{if(failed.has(id)&&token)save(id)},3000+Math.random()*4000)}
     status();
   });
 }
@@ -669,7 +671,7 @@ function snap(){
   if(mode==='ret')job={kind:'number',done:v=>finish(v,Date.now())};
   else if(!cur||needsNumber())job={kind:'number',done:v=>{
     let id=cur;if(!id||!rows.has(id)){id=cur=add();$('find').value=''}
-    const r=rows.get(id);r.number=v;r.numberCheck=false;save(id);draw()}};
+    setNumber(id,v)}};
   else job={kind:'name',done:m=>{if(cur===at){read_=m;draw()}}};
   plain=false;aim();
 }
@@ -682,13 +684,44 @@ $('numform').onsubmit=e=>{
   e.preventDefault();const v=tidy($('numbox').value);if(!okNumber(v)){readErr='The radio number can’t be blank.';status();$('numbox').focus();return}
   $('numbox').value='';$('numbox').blur();readErr='';
   if(mode==='ret'){finish(v,Date.now());return}
-  const r=rows.get(cur);if(!r)return;r.number=v;r.numberCheck=false;save(r.id);status();draw();
+  if(rows.has(cur))setNumber(cur,v);
 };
 $('nameform').onsubmit=e=>{
   e.preventDefault();const v=$('namebox').value.trim().replace(/\s+/g,' '),r=cur&&rows.get(cur);if(!r)return;
   if(!okName(v)){readErr='The name can’t be blank.';status();$('namebox').focus();return}
   $('namebox').value='';$('namebox').blur();readErr='';give(r.id,v);
 };
+/* a radio that is still out can't be given again until it is marked returned */
+function setNumber(id,v){
+  const r=rows.get(id);r.number=v;r.numberCheck=false;const t=twin(r);
+  if(t){r.number='';draw();stillOut(id,v,t.id,t.name,t.at);return}
+  if(whole(r)){cur=null;toast(r.name+' has '+v+' now')}
+  save(id);status();draw();
+}
+let clash=null;
+function stillOut(id,v,other,name,at){
+  clash={id,v,other};$('dupHead').textContent=v+' is still with '+(name||'someone');
+  $('dupText').textContent=(at?'Given '+when(at)+'. ':'')+'Is it back now?';$('dupYes').disabled=false;if(!$('dup').open)$('dup').showModal();
+}
+$('dupYes').onclick=async()=>{
+  const c=clash;if(!c)return;$('dupYes').disabled=true;
+  for(let i=0;i<80&&!rows.has(c.other);i++)await wait(100);
+  if(clash!==c)return;clash=null;$('dup').close();
+  const o=rows.get(c.other),r=rows.get(c.id);if(o&&!o.returnedAt){o.returnedAt=Date.now();save(o.id)}
+  if(r)setNumber(c.id,c.v);
+};
+$('dupNo').onclick=()=>$('dup').close();
+$('dup').onclose=()=>{
+  const c=clash;if(!c)return;clash=null;const r=rows.get(c.id);if(!r)return;r.number='';
+  if(!cur)cur=r.id;else if(cur!==r.id){rows.delete(r.id);drafts.delete(r.id);toast('Not saved: '+c.v+' for '+r.name+'. Please start that one again.')}
+  draw();
+};
+/* someone else gave out the same radio a moment earlier: the spreadsheet refused this one */
+function refused(id,m){
+  const[,other,name]=m.split('|'),o=rows.get(other),r=rows.get(id);
+  if(!r||(o&&(dirty.has(other)||failed.has(other))))return false;
+  dirty.delete(id);failed.delete(id);drafts.add(id);const v=r.number;r.number='';status();draw();stillOut(id,v,other,name,o?.at);return true;
+}
 function give(id,n){const x=rows.get(id);if(!x)return;x.name=n;x.nameCheck=false;cur=null;read_=[];save(id);status();draw();toast(n+' has '+x.number+' now')}
 $('photo').onchange=()=>{
   const file=$('photo').files[0];if(!file)return;
