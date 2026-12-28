@@ -522,7 +522,7 @@ function shut(){const e=eye;eye=null;if(e?.st)e.st.getTracks().forEach(t=>t.stop
 async function aim(){
   if(noEye()){shoot('box');return}
   shut();box=null;const me=eye={},num=job.kind==='number';
-  $('camTop').textContent=num?'Put the radio number in the box':'Put the name in the box';$('camMsg').textContent='Starting camera…';$('camBox').className='';$('camUse').hidden=true;
+  $('camTop').textContent=num?'Put the barcode and number in the box':'Put the name in the box';$('camMsg').textContent='Starting camera…';$('camBox').className='';$('camUse').hidden=true;
   $('cam').classList.add('live');$('camGo').textContent='Take photo';$('camGo').disabled=true;if(!$('cam').open)$('cam').showModal();
   try{
     const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});
@@ -530,8 +530,30 @@ async function aim(){
     me.st=st;const v=$('camS');v.srcObject=st;await v.play().catch(()=>{});
     for(let i=0;i<100&&!v.videoWidth;i++)await wait(50);
     if(eye!==me)return;if(!v.videoWidth)throw Error('no picture');
-    $('camGo').disabled=false;$('camMsg').textContent='Then tap Take photo';
+    $('camGo').disabled=false;$('camMsg').textContent=num?'Hold still. It scans by itself.':'Then tap Take photo';closer(st);if(num)watch(me);
   }catch(e){if(eye!==me)return;shut();me.bad=true;plain=true;$('camV').width=$('camV').height=1;$('camMsg').textContent=e?.name==='NotAllowedError'?'The camera isn’t allowed. Allow it in your phone’s settings for this site, or tap New photo to use a normal photo.':'The camera didn’t start. Tap New photo to use a normal photo.'}
+}
+/* phones focus badly up close: zoom a little, so the radio can be held further away */
+async function closer(st){
+  try{const t=st.getVideoTracks()[0],c=t.getCapabilities?.()||{},a={};if(c.zoom?.max>=1.5)a.zoom=Math.min(2,c.zoom.max);if(c.focusMode?.includes?.('continuous'))a.focusMode='continuous';if(Object.keys(a).length)await t.applyConstraints({advanced:[a]})}catch(e){}
+}
+/* keep looking for the barcode while the camera is open; the same number twice in a row is accepted */
+async function watch(me){
+  let last='',n=0;const v=$('camS'),t0=Date.now();
+  while(eye===me){
+    if(v.videoWidth&&!document.hidden){
+      const W=v.videoWidth,H=v.videoHeight,d=$('cam').getBoundingClientRect(),k=Math.max(d.width/W,d.height/H),m=mid(),all=n%3===2,w=Math.min(W,all?d.width/k:m.w/k*1.15),h=Math.min(H,all?d.height/k*.8:m.h/k*1.9),x=Math.max(0,Math.min(W-w,W/2+(m.x-d.width/2)/k-w/2)),y=Math.max(0,Math.min(H-h,H/2+(m.y-d.height/2)/k-h/2)),o=document.createElement('canvas');
+      o.width=Math.round(w);o.height=Math.round(h);o.getContext('2d',{willReadFrequently:true}).drawImage(v,x,y,w,h,0,0,o.width,o.height);
+      const r=await bar(o,all?1080:n%2?900:640),b=r?.sure?r.v:'';n++;if(eye!==me)return;
+      if(b&&b===last){hit(me,b);return}if(b)last=b;
+      if(!b&&Date.now()-t0>6000)$('camMsg').textContent='Move back a little until it’s sharp, or tap Take photo';
+    }
+    await wait(60);
+  }
+}
+function hit(me,b){
+  $('camBox').className='ok';$('camMsg').textContent=b;$('camGo').disabled=true;navigator.vibrate?.(60);
+  const j=job;setTimeout(()=>{if(eye===me){closeBox();j.done(b)}},450);
 }
 let plain=false;
 /* keep the picture exactly where it was on screen, so what was in the box stays in the box */
@@ -545,7 +567,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&eye?.st)cl
 function closeBox(){const b=box;shut();box=null;if(b)$('camV').width=$('camV').height=1;if($('cam').open)$('cam').close()}
 async function openBox(file){
   const num=job.kind==='number',me=box={num,moves:0,ptr:new Map()};
-  $('camTop').textContent=num?'Put the radio number in the box':'Put the name in the box';$('camMsg').textContent='Opening photo…';$('camBox').className='';$('camUse').hidden=true;
+  $('camTop').textContent=num?'Put the barcode and number in the box':'Put the name in the box';$('camMsg').textContent='Opening photo…';$('camBox').className='';$('camUse').hidden=true;
   if(!$('cam').open)$('cam').showModal();
   let c;try{c=await shrink(file,2600)}catch(e){if(box===me)$('camMsg').textContent='Couldn’t open that photo. Take a new one.';return}
   if(box!==me)return;
@@ -572,9 +594,19 @@ function piece(n,z=.86){
   return{c:o,side};
 }
 /* go through the words found in a picture, zoom in on each likely one and read it again. Two readings must agree to be sure. */
+/* the number is printed with wide gaps ("R A 1 6 1"), so letters side by side on one line are joined first */
+function spaced(ws){
+  const out=[],a=ws.filter(w=>/[RA0-9]/.test(w.text)).map(w=>({text:w.text,b:w.bbox})).sort((p,q)=>p.b.x0-q.b.x0);
+  for(const s of a){
+    const hs=s.b.y1-s.b.y0;let t=s.text,b={...s.b},n=1;
+    for(const w of a){const h=w.b.y1-w.b.y0;if(w===s||w.b.x0<b.x1-hs*.3||w.b.x0-b.x1>hs*3.2||h<hs*.6||h>hs*1.6||Math.abs((w.b.y0+w.b.y1)-(b.y0+b.y1))>hs*1.1)continue;t+=w.text;n++;b={x0:b.x0,y0:Math.min(b.y0,w.b.y0),x1:w.b.x1,y1:Math.max(b.y1,w.b.y1)}}
+    if(n>1&&/\d/.test(t)&&t.replace(/[^RA0-9]/g,'').length>=3)out.push({text:t,bbox:b});
+  }
+  return out.sort((p,q)=>/RA\d{3}/.test(q.text)-/RA\d{3}/.test(p.text)).slice(0,4);
+}
 async function zoomWords(c,d,k,live){
   let maybe=null;const L=c.width,H=c.height;
-  for(const w of d.words||[]){
+  for(const w of[...spaced(d.words||[]),...d.words||[]]){
     const t=w.text.replace(/[^RA0-9]/g,'');if(!/RA|A\d|\d{3}/.test(t))continue;
     const b=w.bbox,h=(b.y1-b.y0)/k,W=(b.x1-b.x0)/k;if(h<9||h>H*.95)continue;
     const x0=Math.max(0,b.x0/k-W*.35-h*.6),x1=Math.min(L,b.x1/k+W*.35+h*.6),y0=Math.max(0,b.y0/k-h*.45),y1=Math.min(H,b.y1/k+h*.45),got={},at={x:(x0+x1)/2,y:(y0+y1)/2,w:(x1-x0)*1.15};
@@ -592,7 +624,7 @@ async function hunt(me){
   const live=()=>box===me&&!me.moves&&!me.done,num=me.num;$('camMsg').textContent='Reading…';let maybe=null;
   const go=(n,x,y,w,side)=>{spin(n);const q=side/1000;me.cx+=(x-500)*q;me.cy+=(y-500)*q;me.k=mid().w/(w*q);place()};
   try{
-    if(num){const p=piece(0),b=norm(await quick(p.c));if(!live())return;if(/^RA\d{3}$/.test(b)){found(me,[b],true);return}}
+    if(num)for(const z of[.98,.6]){const r=await quick(piece(0,z).c);if(!live())return;if(r){found(me,[r.v],r.sure);return}}
     for(const[n,k,z]of num?[[0,1,.86],[1,1,.86],[3,1,.86],[2,1,.86],[0,.6,.86],[1,.6,.86],[3,.6,.86],[2,.6,.86],[0,1,.5],[1,1,.5],[3,1,.5],[2,1,.5]]:[[0,1,.86],[0,.6,.86],[1,1,.86],[3,1,.86],[2,1,.86]]){
       const p=piece(n,z),d=await ocrData(crisp(p.c,0,0,1,1,k),num,num?'11':'6');if(!live())return;
       if(!num){
@@ -615,7 +647,7 @@ async function readBox(me){
   try{
     const f=boxed();
     if(me.num){
-      const b=norm(await quick(f));if(!live())return;if(/^RA\d{3}$/.test(b)){found(me,[b],true);return}
+      const b=await quick(f);if(!live())return;if(b){found(me,[b.v],b.sure);return}
       let maybe=null;
       for(const[a,k,m]of[[1,.7,'11'],[.62,1,'11'],[.42,1.4,'11'],[1,.4,'6'],[1,1,'11']]){
         const c=a<1?part(f,(1-a)/2,(1-a)/2,a,a,1):f,r=await zoomWords(c,await ocrData(crisp(c,0,0,1,1,k),true,m),k,live);if(!live())return;
@@ -661,10 +693,27 @@ addEventListener('resize',()=>place());
 $('camX').onclick=closeBox;$('cam').onclose=closeBox;
 $('camGo').onclick=()=>{if(eye?.st)take();else if(plain||noEye())shoot('box');else aim()};
 $('camL').onclick=()=>{const num=job.kind==='number';closeBox();if($('edit').open)return;if(!num){$('namebox').focus();return}if(mode==='ret'||needsNumber()){$('numbox').focus();return}if(!cur)$('alt').click()};
-/* fast check for a barcode inside the box; used only if it holds the RA number */
+/* the barcode on each radio holds its number (Code 39, "RA161"). lib/radio-reader-1.js knows that pattern and reads it even when the picture is soft.
+   It works in the background so the camera stays smooth. Gives {v, sure} or null. */
+let bars,barId=0;const barWait=new Map();
+function barReader(){
+  if(bars)return bars;const w=new Worker('lib/radio-reader-1.js');
+  w.onmessage=e=>{barWait.get(e.data.id)?.(e.data.r);barWait.delete(e.data.id)};
+  w.onerror=()=>{bars=null;for(const f of barWait.values())f(null);barWait.clear()};
+  return bars=w;
+}
+async function bar(c,width){
+  try{
+    const k=Math.min(1,width/c.width),o=part(c,0,0,1,1,k),p=o.getContext('2d',{willReadFrequently:true}).getImageData(0,0,o.width,o.height).data,g=new Float32Array(p.length/4);
+    for(let i=0,j=0;i<p.length;i+=4,j++)g[j]=(p[i]*3+p[i+1]*6+p[i+2])/10;
+    const w=barReader(),id=++barId,r=await new Promise(ok=>{barWait.set(id,ok);w.postMessage({id,g,w:o.width,h:o.height},[g.buffer]);setTimeout(()=>{if(barWait.delete(id))ok(null)},15000)});
+    if(!r||r.low<.82||r.gap<.055)return null;return{v:r.v,sure:r.low>=.85&&r.gap>=.08};
+  }catch(e){return null}
+}
+/* a still photo: try a few sizes; one clear reading is enough */
 async function quick(c){
-  if('BarcodeDetector'in window)try{const d=new BarcodeDetector();for(const b of await d.detect(c))if(/^RA\d{3}$/.test(norm(b.rawValue)))return b.rawValue}catch(e){}
-  return'';
+  let maybe=null;for(const z of[960,640,1300]){if(z>c.width*1.2)continue;const r=await bar(c,z);if(r?.sure)return r;maybe||=r}
+  return maybe;
 }
 function snap(){
   readErr='';status();const at=cur;
@@ -805,7 +854,7 @@ function start(t){
   });
   draw();
   /* get the number reader ready in the background */
-  setTimeout(()=>{const c=document.createElement('canvas');c.width=c.height=40;ocr(c,true).catch(()=>{})},1500);
+  setTimeout(()=>{const c=document.createElement('canvas');c.width=c.height=40;ocr(c,true).catch(()=>{});try{barReader()}catch(e){}},1500);
 }
 let step=1;
 function stage(n){step=n;$('lone').hidden=n===2;$('ltwo').hidden=n===1;$('lback').hidden=n===1;$('lgo').textContent=n===1?'Email me a code':'Sign in';$('lmsg').textContent='';
