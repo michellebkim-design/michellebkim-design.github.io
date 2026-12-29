@@ -312,7 +312,7 @@ let roster=[],read_=[],reading=false;
 function picks(r){
   const box=$('picks');if(!r){box.replaceChildren();read_=[];return}
   const list=[],put=(n,why)=>{if(n&&!list.some(x=>x[0].toLowerCase()===n.toLowerCase()))list.push([n,why])};
-  for(const n of read_)put(n,'Read from your photo');
+  const known=new Set(everyone().map(n=>n.toLowerCase()));for(const n of read_)put(n,known.has(n.toLowerCase())?'Read from the tag':'New name. If a letter is wrong, fix it below');
   if(r.number){for(const[n,x]of roster)if(x&&norm(x)===norm(r.number))put(n,'Assigned '+r.number);const b=before(r);if(b)put(b.name,'Had it last')}
   box.replaceChildren(...list.slice(0,5).map(([n,why])=>{const b=el('button','','Give to '+n);b.type='button';b.append(el('small','',why));
     b.onclick=()=>{$('namebox').value='';readErr='';give(r.id,n)};return b}));
@@ -458,8 +458,44 @@ const parts=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').s
 /* closest known names to the words in the photo */
 function match(text){
   const w=parts(text),known=[...new Set([...roster.map(x=>x[0]),...list().map(r=>r.name.trim())].filter(Boolean))];
-  return known.map(n=>{const p=parts(n),len=p.join('').length||1;return[n,p.reduce((s,x)=>s+x.length*Math.max(0,...w.map(y=>near(x,y))),0)/len]})
+  /* every part of the name has to be there: Michelle Kim must never turn into Michelle Chung */
+  return known.map(n=>{const p=parts(n),len=p.join('').length||1,v=p.map(x=>Math.max(0,...w.map(y=>near(x,y))));return[n,v.length&&p.every((x,i)=>x.length>3||v[i]===1||p.length>2&&i<p.length-1)&&(p.length>2?v.filter(q=>q>=.5).length>=p.length-1:Math.min(...v)>=.55)&&v[v.length-1]>=.5?p.reduce((t,x,i)=>t+x.length*v[i],0)/len:0]})
     .filter(x=>x[1]>=.7).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length).slice(0,3).map(x=>x[0]);
+}
+const everyone=()=>[...new Set([...roster.map(x=>x[0]),...list().map(r=>r.name.trim())].filter(Boolean))];
+/* even out shine and shadow on the plastic, so letters under a reflection still show */
+function flat(c,k,faint){
+  const o=part(c,0,0,1,1,k),g=o.getContext('2d',{willReadFrequently:true}),w=o.width,h=o.height,d=g.getImageData(0,0,w,h),p=d.data,B=Math.max(8,Math.round(w/22)),gw=Math.ceil(w/B),gh=Math.ceil(h/B),H=new Uint16Array(gw*gh*32),N=new Uint32Array(gw*gh);
+  for(let y=0,i=0;y<h;y++)for(let x=0;x<w;x++,i+=4){const v=(p[i]*3+p[i+1]*6+p[i+2])/10|0;p[i]=v;const b=(y/B|0)*gw+(x/B|0);H[b*32+(v>>3)]++;N[b]++}
+  /* paper = the bright part of each small square */
+  const L=new Float32Array(gw*gh);for(let b=0;b<L.length;b++){let t=N[b]*.25,q=31;while(q>0&&(t-=H[b*32+q])>0)q--;L[b]=q*8+4}
+  const M=L.map((_,b)=>{const x=b%gw,y=b/gw|0,a=[];for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(x+i>=0&&x+i<gw&&y+j>=0&&y+j<gh)a.push(L[(y+j)*gw+x+i]);a.sort((m,n)=>m-n);return a[a.length*.6|0]});
+  for(let y=0,i=0;y<h;y++){const fy=Math.max(0,Math.min(gh-1,(y+.5)/B-.5)),y0=fy|0,y1=Math.min(gh-1,y0+1),ty=fy-y0;for(let x=0;x<w;x++,i+=4){const fx=Math.max(0,Math.min(gw-1,(x+.5)/B-.5)),x0=fx|0,x1=Math.min(gw-1,x0+1),tx=fx-x0,m=(M[y0*gw+x0]*(1-tx)+M[y0*gw+x1]*tx)*(1-ty)+(M[y1*gw+x0]*(1-tx)+M[y1*gw+x1]*tx)*ty,v=Math.max(0,Math.min(255,faint?(p[i]/Math.max(20,m)-.66)*900:(p[i]/Math.max(20,m)-.35)*400));p[i]=p[i+1]=p[i+2]=v}}
+  g.putImageData(d,0,0);return o;
+}
+/* the tag also shows the city, in smaller letters: never take that for a name */
+const CITY='toronto vancouver sanjose washingtondc washington newyork losangeles chicago atlanta dallas houston seattle boston philadelphia sanfrancisco sandiego denver phoenix lasvegas montreal calgary edmonton ottawa winnipeg newjersey maryland virginia orlando miami tampa detroit minneapolis portland sacramento honolulu hawaii austin sanantonio nashville charlotte raleigh columbus cleveland cincinnati pittsburgh baltimore stlouis kansascity saltlakecity mexicocity mexico korea seoul busan canada usa hamilton london mississauga victoria halifax quebec saskatoon regina anchorage alaska fairfax buffalo rochester syracuse indianapolis milwaukee oklahomacity tulsa albuquerque tucson fresno oakland irvine fullerton santaclara northamerica'.split(' ');
+const isCity=t=>{const q=t.toLowerCase().replace(/[^a-z]/g,'');return CITY.some(c=>near(q,c)>=.8)};
+/* the name is the biggest line on the tag */
+function bigLine(ws){
+  const a=ws.map(w=>({t:w.text.replace(/^[^\p{L}(]+|[^\p{L})]+$/gu,''),c:w.confidence,b:w.bbox,h:w.bbox.y1-w.bbox.y0})).filter(w=>w.c>35&&/\p{L}{2}/u.test(w.t));
+  let best=null;
+  for(const q of a){
+    const y=w=>(w.b.y0+w.b.y1)/2,l=a.filter(w=>w.h>q.h*.55&&w.h<q.h*1.7&&Math.abs(y(w)-y(q))<q.h*.5+Math.abs(w.b.x0-q.b.x0)*.1).sort((m,n)=>m.b.x0-n.b.x0),t=l.map(w=>w.t).join(' ');
+    if(/confer|bible|north|americ|\d/i.test(t)||isCity(t))continue;
+    const h=l.reduce((m,w)=>m+w.h,0)/l.length,o={t,h,n:l.length,c:Math.min(...l.map(w=>w.c))};if(!best||o.h*Math.min(2,o.n)>best.h*Math.min(2,best.n))best=o;
+  }
+  /* something bigger that couldn't be read is probably the real name */
+  if(best)best.sure=!ws.some(w=>w.bbox.y1-w.bbox.y0>best.h*1.35&&w.bbox.y1-w.bbox.y0<best.h*4&&/\p{L}{2}/u.test(w.text)&&!best.t.includes(w.text));
+  return best;
+}
+/* names on a tag: the closest known ones, or the words as printed when the person isn't on any list yet */
+let guess='';
+async function tagNames(c,k,mode,faint){
+  const d=await ocrData(flat(c,k,faint),false,mode),b=bigLine(d.words||[]);let known=match(b?b.t:'');if(!known.length)known=match(d.text);
+  const raw=b&&b.sure&&b.n>1&&b.n<6&&b.c>70&&b.t.split(' ').every(w=>/^[\p{Lu}(]/u.test(w))?b.t:'',same=known[0]&&raw&&parts(raw).every(x=>parts(known[0]).some(y=>near(x,y)>=.75));
+  if(b&&b.sure&&b.t.length>4&&/ /.test(b.t))guess=b.t;
+  return!raw?known:same?(parts(raw).length===parts(known[0]).length?known:[...known,raw]):[raw,...known];
 }
 async function extract(file,f){
   const c=await shrink(file,1800);
@@ -520,6 +556,7 @@ const noEye=()=>onGoogle||!navigator.mediaDevices?.getUserMedia;
 function shut(){const e=eye;eye=null;if(e?.st)e.st.getTracks().forEach(t=>t.stop());$('camS').srcObject=null;$('cam').classList.remove('live');$('camGo').textContent='New photo';$('camGo').disabled=false}
 /* live camera with the white box as a guide */
 async function aim(){
+  guess='';
   if(noEye()){shoot('box');return}
   shut();box=null;const me=eye={},num=job.kind==='number';
   $('camTop').textContent=num?'Put the barcode and number in the box':(cur&&rows.get(cur)?.number&&!$('edit').open?rows.get(cur).number+' ✓ Now put the name in the box':'Put the name in the box');$('camMsg').textContent='Starting camera…';$('camBox').className='';$('camUse').hidden=true;
@@ -558,10 +595,10 @@ async function watchName(me){
     if(v.videoWidth&&!document.hidden){
       const W=v.videoWidth,H=v.videoHeight,d=$('cam').getBoundingClientRect(),k=Math.max(d.width/W,d.height/H),m=mid(),all=n%3===2,w=Math.min(W,all?d.width/k:m.w/k*1.1),h=Math.min(H,all?d.height/k*.7:m.h/k*1.5),x=Math.max(0,Math.min(W-w,W/2+(m.x-d.width/2)/k-w/2)),y=Math.max(0,Math.min(H-h,H/2+(m.y-d.height/2)/k-h/2)),o=document.createElement('canvas');
       o.width=Math.round(w);o.height=Math.round(h);o.getContext('2d',{willReadFrequently:true}).drawImage(v,x,y,w,h,0,0,o.width,o.height);
-      let l=[];try{l=match(await ocr(crisp(o,0,0,1,1,Math.min(1.2,(all?1100:n%2?600:900)/o.width)),false,all?'11':'6'))}catch(e){if(eye===me)$('camMsg').textContent='Couldn’t load the reader. Check your signal, or tap Type it.'}
+      let l=[];try{l=await tagNames(o,Math.min(1.2,(all?1100:n%2?700:950)/o.width),all?'11':'6',n%4>1)}catch(e){if(eye===me)$('camMsg').textContent='Couldn’t load the reader. Check your signal, or tap Type it.'}
       n++;if(eye!==me)return;
       if(l.length&&l[0]===last){hit(me,l);return}if(l.length)last=l[0];
-      if(!l.length&&Date.now()-t0>7000)$('camMsg').textContent='Not found yet. Not on the list? Tap Type it';
+      if(!l.length&&Date.now()-t0>7000)$('camMsg').textContent='Tilt it a little to lose the shine, or tap Type it';
     }
     await wait(80);
   }
@@ -640,10 +677,10 @@ async function hunt(me){
   const go=(n,x,y,w,side)=>{spin(n);const q=side/1000;me.cx+=(x-500)*q;me.cy+=(y-500)*q;me.k=mid().w/(w*q);place()};
   try{
     if(num)for(const z of[.98,.6]){const r=await quick(piece(0,z).c);if(!live())return;if(r){found(me,[r.v],r.sure);return}}
-    for(const[n,k,z]of num?[[0,1,.86],[1,1,.86],[3,1,.86],[2,1,.86],[0,.6,.86],[1,.6,.86],[3,.6,.86],[2,.6,.86],[0,1,.5],[1,1,.5],[3,1,.5],[2,1,.5]]:[[0,1,.86],[0,.6,.86],[1,1,.86],[3,1,.86],[2,1,.86]]){
+    for(const[n,k,z]of num?[[0,1,.86],[1,1,.86],[3,1,.86],[2,1,.86],[0,1,.5]]:[[0,1,.86],[0,.6,.86],[1,1,.86],[3,1,.86],[2,1,.86]]){
       const p=piece(n,z),d=await ocrData(crisp(p.c,0,0,1,1,k),num,num?'11':'6');if(!live())return;
       if(!num){
-        const m=match(d.text);if(!m.length)continue;
+        let m=await tagNames(p.c,k,'11');if(!m.length)m=await tagNames(p.c,k,'11',true);if(!live())return;if(!m.length)continue;
         const near_=(d.words||[]).filter(w=>parts(m[0]).some(q=>parts(w.text).some(z=>near(q,z)>.7))).map(w=>w.bbox);
         if(near_.length){const a=Math.min(...near_.map(b=>b.x0))/k,z=Math.max(...near_.map(b=>b.x1))/k,t=Math.min(...near_.map(b=>b.y0))/k,u=Math.max(...near_.map(b=>b.y1))/k;go(n,(a+z)/2,(t+u)/2,(z-a)*1.3,p.side)}
         found(me,m,true);return;
@@ -670,7 +707,7 @@ async function readBox(me){
       }
       if(maybe){found(me,[maybe.v],false);return}
     }else for(const[k,p]of[[1,'6'],[.6,'6'],[1,'11']]){
-      const m=match(await ocr(crisp(f,0,0,1,1,k),false,p));if(!live())return;if(m.length){found(me,m,true);return}
+      let m=await tagNames(f,k,p);if(!m.length)m=await tagNames(f,k,p,true);if(!live())return;if(m.length){found(me,m,true);return}
     }
     if(me.live&&!me.moves){me.live=false;await hunt(me);return}
     if($('camUse').hidden)$('camMsg').textContent='Drag or pinch the photo so the '+(me.num?'number':'name')+' fills the box';
@@ -680,7 +717,7 @@ async function readBox(me){
 function ask(me){
   if(box!==me||me.done||me.asked)return;me.asked=true;const num=me.num,i=$('askBox');
   $('askHead').textContent=num?'No radio number found':'No name found';$('askLab').textContent=num?'Type the radio number':'Type the name';
-  i.value='';i.placeholder=num?'Example: 109':'First and last name';i.inputMode=num?'numeric':'text';i.autocapitalize=num?'off':'words';num?i.removeAttribute('list'):i.setAttribute('list','names');
+  i.value=num?'':guess;i.placeholder=num?'Example: 109':'First and last name';i.inputMode=num?'numeric':'text';i.autocapitalize=num?'off':'words';num?i.removeAttribute('list'):i.setAttribute('list','names');
   $('askMsg').textContent='';$('ask').showModal();i.focus();
 }
 $('askNew').onclick=()=>{$('ask').close();$('camGo').click()};
@@ -707,7 +744,7 @@ for(const t of['pointerup','pointercancel'])$('cam').addEventListener(t,e=>{if(b
 addEventListener('resize',()=>place());
 $('camX').onclick=closeBox;$('cam').onclose=()=>{if(!$('cam').open)closeBox()};
 $('camGo').onclick=()=>{if(eye?.st)take();else if(plain||noEye())shoot('box');else aim()};
-$('camL').onclick=()=>{const num=job.kind==='number';closeBox();if($('edit').open)return;if(!num){$('namebox').focus();return}if(mode==='ret'||needsNumber()){$('numbox').focus();return}if(!cur)$('alt').click()};
+$('camL').onclick=()=>{const num=job.kind==='number';closeBox();if($('edit').open)return;if(!num){if(!$('namebox').value)$('namebox').value=guess;$('namebox').focus();return}if(mode==='ret'||needsNumber()){$('numbox').focus();return}if(!cur)$('alt').click()};
 /* the barcode on each radio holds its number (Code 39, "RA161"). lib/radio-reader-2.js knows that pattern and reads it even when the picture is soft.
    It works in the background so the camera stays smooth. Gives {v, sure} or null. */
 let bars,barId=0;const barWait=new Map();
@@ -727,7 +764,7 @@ async function bar(c,width,tilts){
 }
 /* a still photo: try a few sizes; one clear reading is enough */
 async function quick(c){
-  let maybe=null;for(const z of[960,640,1300]){if(z>c.width*1.2)continue;const r=await bar(c,z);if(r?.sure)return r;maybe||=r}
+  let maybe=null;for(const[z,t]of[[960,[[0,0]]],[640,[[0,0],[.13,0],[-.13,0]]],[960,[[.065,0],[-.065,0],[0,.08],[0,-.08]]]]){const r=await bar(c,z,t);if(r?.sure)return r;maybe||=r}
   return maybe;
 }
 function snap(){
@@ -738,7 +775,7 @@ function snap(){
     setNumber(id,v);
     /* straight on to the name */
     if(cur===id&&rows.get(id)?.number&&!rows.get(id).name&&!$('dup').open&&!plain)snap()}};
-  else job={kind:'name',done:m=>{if(cur===at){read_=m;draw()}}};
+  else job={kind:'name',done:m=>{if(cur!==at)return;read_=m;if(m[0]&&!everyone().some(n=>n.toLowerCase()===m[0].toLowerCase()))$('namebox').value=m[0];draw()}};
   plain=false;aim();
 }
 
