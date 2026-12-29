@@ -459,7 +459,7 @@ const parts=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').s
 function match(text){
   const w=parts(text),known=[...new Set([...roster.map(x=>x[0]),...list().map(r=>r.name.trim())].filter(Boolean))];
   return known.map(n=>{const p=parts(n),len=p.join('').length||1;return[n,p.reduce((s,x)=>s+x.length*Math.max(0,...w.map(y=>near(x,y))),0)/len]})
-    .filter(x=>x[1]>=.7).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]);
+    .filter(x=>x[1]>=.7).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length).slice(0,3).map(x=>x[0]);
 }
 async function extract(file,f){
   const c=await shrink(file,1800);
@@ -522,7 +522,7 @@ function shut(){const e=eye;eye=null;if(e?.st)e.st.getTracks().forEach(t=>t.stop
 async function aim(){
   if(noEye()){shoot('box');return}
   shut();box=null;const me=eye={},num=job.kind==='number';
-  $('camTop').textContent=num?'Put the barcode and number in the box':'Put the name in the box';$('camMsg').textContent='Starting camera…';$('camBox').className='';$('camUse').hidden=true;
+  $('camTop').textContent=num?'Put the barcode and number in the box':(cur&&rows.get(cur)?.number&&!$('edit').open?rows.get(cur).number+' ✓ Now put the name in the box':'Put the name in the box');$('camMsg').textContent='Starting camera…';$('camBox').className='';$('camUse').hidden=true;
   $('cam').classList.add('live');$('camGo').textContent='Take photo';$('camGo').disabled=true;if(!$('cam').open)$('cam').showModal();
   try{
     const st=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});
@@ -530,7 +530,7 @@ async function aim(){
     me.st=st;const v=$('camS');v.srcObject=st;await v.play().catch(()=>{});
     for(let i=0;i<100&&!v.videoWidth;i++)await wait(50);
     if(eye!==me)return;if(!v.videoWidth)throw Error('no picture');
-    $('camGo').disabled=false;$('camMsg').textContent=num?'Hold still. It scans by itself.':'Then tap Take photo';closer(st);if(num)watch(me);
+    $('camGo').disabled=false;$('camMsg').textContent='Hold still. It scans by itself.';closer(st);if(num)watch(me);else watchName(me);
   }catch(e){if(eye!==me)return;shut();me.bad=true;plain=true;$('camV').width=$('camV').height=1;$('camMsg').textContent=e?.name==='NotAllowedError'?'The camera isn’t allowed. Allow it in your phone’s settings for this site, or tap New photo to use a normal photo.':'The camera didn’t start. Tap New photo to use a normal photo.'}
 }
 /* phones focus badly up close: zoom a little, so the radio can be held further away */
@@ -544,15 +544,30 @@ async function watch(me){
     if(v.videoWidth&&!document.hidden){
       const W=v.videoWidth,H=v.videoHeight,d=$('cam').getBoundingClientRect(),k=Math.max(d.width/W,d.height/H),m=mid(),all=n%3===2,w=Math.min(W,all?d.width/k:m.w/k*1.15),h=Math.min(H,all?d.height/k*.8:m.h/k*1.9),x=Math.max(0,Math.min(W-w,W/2+(m.x-d.width/2)/k-w/2)),y=Math.max(0,Math.min(H-h,H/2+(m.y-d.height/2)/k-h/2)),o=document.createElement('canvas');
       o.width=Math.round(w);o.height=Math.round(h);o.getContext('2d',{willReadFrequently:true}).drawImage(v,x,y,w,h,0,0,o.width,o.height);
-      const r=await bar(o,all?1080:n%2?900:640),b=r?.sure?r.v:'';n++;if(eye!==me)return;
+      const r=await bar(o,all?1080:n%2?900:640,[[0,0],[[.13,0],[-.13,0],[0,.08],[.065,0],[-.065,0],[0,-.08]][(n/2|0)%6]]),b=r?.sure?r.v:'';n++;if(eye!==me)return;
       if(b&&b===last){hit(me,b);return}if(b)last=b;
       if(!b&&Date.now()-t0>6000)$('camMsg').textContent='Move back a little until it’s sharp, or tap Take photo';
     }
     await wait(60);
   }
 }
+/* the same for names: read the words, compare them with the known names; the same best match twice is accepted */
+async function watchName(me){
+  let last='',n=0;const v=$('camS'),t0=Date.now();
+  while(eye===me){
+    if(v.videoWidth&&!document.hidden){
+      const W=v.videoWidth,H=v.videoHeight,d=$('cam').getBoundingClientRect(),k=Math.max(d.width/W,d.height/H),m=mid(),all=n%3===2,w=Math.min(W,all?d.width/k:m.w/k*1.1),h=Math.min(H,all?d.height/k*.7:m.h/k*1.5),x=Math.max(0,Math.min(W-w,W/2+(m.x-d.width/2)/k-w/2)),y=Math.max(0,Math.min(H-h,H/2+(m.y-d.height/2)/k-h/2)),o=document.createElement('canvas');
+      o.width=Math.round(w);o.height=Math.round(h);o.getContext('2d',{willReadFrequently:true}).drawImage(v,x,y,w,h,0,0,o.width,o.height);
+      let l=[];try{l=match(await ocr(crisp(o,0,0,1,1,Math.min(1.2,(all?1100:n%2?600:900)/o.width)),false,all?'11':'6'))}catch(e){if(eye===me)$('camMsg').textContent='Couldn’t load the reader. Check your signal, or tap Type it.'}
+      n++;if(eye!==me)return;
+      if(l.length&&l[0]===last){hit(me,l);return}if(l.length)last=l[0];
+      if(!l.length&&Date.now()-t0>7000)$('camMsg').textContent='Not found yet. Not on the list? Tap Type it';
+    }
+    await wait(80);
+  }
+}
 function hit(me,b){
-  $('camBox').className='ok';$('camMsg').textContent=b;$('camGo').disabled=true;navigator.vibrate?.(60);
+  $('camBox').className='ok';$('camMsg').textContent=[].concat(b)[0];$('camGo').disabled=true;navigator.vibrate?.(60);
   const j=job;setTimeout(()=>{if(eye===me){closeBox();j.done(b)}},450);
 }
 let plain=false;
@@ -690,23 +705,23 @@ $('cam').addEventListener('pointermove',e=>{
 });
 for(const t of['pointerup','pointercancel'])$('cam').addEventListener(t,e=>{if(box?.ptr.delete(e.pointerId)&&box.moves)moved()});
 addEventListener('resize',()=>place());
-$('camX').onclick=closeBox;$('cam').onclose=closeBox;
+$('camX').onclick=closeBox;$('cam').onclose=()=>{if(!$('cam').open)closeBox()};
 $('camGo').onclick=()=>{if(eye?.st)take();else if(plain||noEye())shoot('box');else aim()};
 $('camL').onclick=()=>{const num=job.kind==='number';closeBox();if($('edit').open)return;if(!num){$('namebox').focus();return}if(mode==='ret'||needsNumber()){$('numbox').focus();return}if(!cur)$('alt').click()};
-/* the barcode on each radio holds its number (Code 39, "RA161"). lib/radio-reader-1.js knows that pattern and reads it even when the picture is soft.
+/* the barcode on each radio holds its number (Code 39, "RA161"). lib/radio-reader-2.js knows that pattern and reads it even when the picture is soft.
    It works in the background so the camera stays smooth. Gives {v, sure} or null. */
 let bars,barId=0;const barWait=new Map();
 function barReader(){
-  if(bars)return bars;const w=new Worker('lib/radio-reader-1.js');
+  if(bars)return bars;const w=new Worker('lib/radio-reader-2.js');
   w.onmessage=e=>{barWait.get(e.data.id)?.(e.data.r);barWait.delete(e.data.id)};
   w.onerror=()=>{bars=null;for(const f of barWait.values())f(null);barWait.clear()};
   return bars=w;
 }
-async function bar(c,width){
+async function bar(c,width,tilts){
   try{
     const k=Math.min(1,width/c.width),o=part(c,0,0,1,1,k),p=o.getContext('2d',{willReadFrequently:true}).getImageData(0,0,o.width,o.height).data,g=new Float32Array(p.length/4);
     for(let i=0,j=0;i<p.length;i+=4,j++)g[j]=(p[i]*3+p[i+1]*6+p[i+2])/10;
-    const w=barReader(),id=++barId,r=await new Promise(ok=>{barWait.set(id,ok);w.postMessage({id,g,w:o.width,h:o.height},[g.buffer]);setTimeout(()=>{if(barWait.delete(id))ok(null)},15000)});
+    const w=barReader(),id=++barId,r=await new Promise(ok=>{barWait.set(id,ok);w.postMessage({id,g,w:o.width,h:o.height,tilts},[g.buffer]);setTimeout(()=>{if(barWait.delete(id))ok(null)},15000)});
     if(!r||r.low<.82||r.gap<.055)return null;return{v:r.v,sure:r.low>=.85&&r.gap>=.08};
   }catch(e){return null}
 }
@@ -720,7 +735,9 @@ function snap(){
   if(mode==='ret')job={kind:'number',done:v=>finish(v,Date.now())};
   else if(!cur||needsNumber())job={kind:'number',done:v=>{
     let id=cur;if(!id||!rows.has(id)){id=cur=add();$('find').value=''}
-    setNumber(id,v)}};
+    setNumber(id,v);
+    /* straight on to the name */
+    if(cur===id&&rows.get(id)?.number&&!rows.get(id).name&&!$('dup').open&&!plain)snap()}};
   else job={kind:'name',done:m=>{if(cur===at){read_=m;draw()}}};
   plain=false;aim();
 }
