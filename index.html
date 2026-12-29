@@ -483,7 +483,7 @@ function bigLine(ws){
   for(const q of a){
     const y=w=>(w.b.y0+w.b.y1)/2,l=a.filter(w=>w.h>q.h*.55&&w.h<q.h*1.7&&Math.abs(y(w)-y(q))<q.h*.5+Math.abs(w.b.x0-q.b.x0)*.1).sort((m,n)=>m.b.x0-n.b.x0),t=l.map(w=>w.t).join(' ');
     if(/confer|bible|north|americ|\d/i.test(t)||isCity(t))continue;
-    const h=l.reduce((m,w)=>m+w.h,0)/l.length,o={t,h,n:l.length,c:Math.min(...l.map(w=>w.c))};if(!best||o.h*Math.min(2,o.n)>best.h*Math.min(2,best.n))best=o;
+    const h=l.reduce((m,w)=>m+w.h,0)/l.length,o={t,h,n:l.length,c:Math.min(...l.map(w=>w.c)),x0:Math.min(...l.map(w=>w.b.x0)),x1:Math.max(...l.map(w=>w.b.x1))};if(!best||o.h*Math.min(2,o.n)>best.h*Math.min(2,best.n))best=o;
   }
   /* something bigger that couldn't be read is probably the real name */
   if(best)best.sure=!ws.some(w=>w.bbox.y1-w.bbox.y0>best.h*1.35&&w.bbox.y1-w.bbox.y0<best.h*4&&/\p{L}{2}/u.test(w.text)&&!best.t.includes(w.text));
@@ -491,9 +491,12 @@ function bigLine(ws){
 }
 /* names on a tag: the closest known ones, or the words as printed when the person isn't on any list yet */
 let guess='';
-async function tagNames(c,k,mode,faint){
-  const d=await ocrData(flat(c,k,faint),false,mode),b=bigLine(d.words||[]);let known=match(b?b.t:'');if(!known.length)known=match(d.text);
-  const raw=b&&b.sure&&b.n>1&&b.n<6&&b.c>70&&b.t.split(' ').every(w=>/^[\p{Lu}(]/u.test(w))?b.t:'',same=known[0]&&raw&&parts(raw).every(x=>parts(known[0]).some(y=>near(x,y)>=.75));
+/* lean: letters lean when the tag is held at an angle; straighten them first */
+function upright(c,lean){const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const g=o.getContext('2d',{willReadFrequently:true});g.fillStyle='#fff';g.fillRect(0,0,o.width,o.height);g.setTransform(1,0,lean,1,-lean*c.height/2,0);g.drawImage(c,0,0);return o}
+let cutOff=false;
+async function tagNames(c,k,mode,faint,lean){
+  let f=flat(c,k,faint);if(lean)f=upright(f,lean);const W=f.width,d=await ocrData(f,false,mode),b=bigLine(d.words||[]);cutOff=!!b&&b.sure&&b.c>50&&(b.x1>W-b.h*.22-2||b.x0<b.h*.22+2);let known=match(b?b.t:'');if(!known.length)known=match(d.text);
+  const raw=b&&b.sure&&!cutOff&&b.n>1&&b.n<6&&b.c>70&&b.t.split(' ').every(w=>/^[\p{Lu}(]/u.test(w))?b.t:'',same=known[0]&&raw&&parts(raw).every(x=>parts(known[0]).some(y=>near(x,y)>=.75));
   if(b&&b.sure&&b.t.length>4&&/ /.test(b.t))guess=b.t;
   return!raw?known:same?(parts(raw).length===parts(known[0]).length?known:[...known,raw]):[raw,...known];
 }
@@ -590,14 +593,15 @@ async function watch(me){
 }
 /* the same for names: read the words, compare them with the known names; the same best match twice is accepted */
 async function watchName(me){
-  let last='',n=0;const v=$('camS'),t0=Date.now();
+  let last='',n=0,cuts=0;const v=$('camS'),t0=Date.now();
   while(eye===me){
     if(v.videoWidth&&!document.hidden){
-      const W=v.videoWidth,H=v.videoHeight,d=$('cam').getBoundingClientRect(),k=Math.max(d.width/W,d.height/H),m=mid(),all=n%3===2,w=Math.min(W,all?d.width/k:m.w/k*1.1),h=Math.min(H,all?d.height/k*.7:m.h/k*1.5),x=Math.max(0,Math.min(W-w,W/2+(m.x-d.width/2)/k-w/2)),y=Math.max(0,Math.min(H-h,H/2+(m.y-d.height/2)/k-h/2)),o=document.createElement('canvas');
+      const W=v.videoWidth,H=v.videoHeight,d=$('cam').getBoundingClientRect(),k=Math.max(d.width/W,d.height/H),m=mid(),all=n%3===2,w=W,h=Math.min(H,all?d.height/k*.7:m.h/k*1.7),x=Math.max(0,Math.min(W-w,W/2+(m.x-d.width/2)/k-w/2)),y=Math.max(0,Math.min(H-h,H/2+(m.y-d.height/2)/k-h/2)),o=document.createElement('canvas');
       o.width=Math.round(w);o.height=Math.round(h);o.getContext('2d',{willReadFrequently:true}).drawImage(v,x,y,w,h,0,0,o.width,o.height);
-      let l=[];try{l=await tagNames(o,Math.min(1.2,(all?1100:n%2?700:950)/o.width),all?'11':'6',n%4>1)}catch(e){if(eye===me)$('camMsg').textContent='Couldn’t load the reader. Check your signal, or tap Type it.'}
+      let l=[],cut=false;try{l=await tagNames(o,Math.min(1.2,(all?1100:n%2?760:1050)/o.width),all?'11':'6',n%4>1,[0,0,0,.18,-.18][n%5]);cut=cutOff}catch(e){if(eye===me)$('camMsg').textContent='Couldn’t load the reader. Check your signal, or tap Type it.'}
       n++;if(eye!==me)return;
       if(l.length&&l[0]===last){hit(me,l);return}if(l.length)last=l[0];
+      if(!l.length&&cut){if(++cuts>1)$('camMsg').textContent='The name is cut off. Move back so all of it shows'}else
       if(!l.length&&Date.now()-t0>7000)$('camMsg').textContent='Tilt it a little to lose the shine, or tap Type it';
     }
     await wait(80);
@@ -673,10 +677,14 @@ async function zoomWords(c,d,k,live){
   return maybe;
 }
 async function hunt(me){
-  const live=()=>box===me&&!me.moves&&!me.done,num=me.num;$('camMsg').textContent='Reading…';let maybe=null;
+  const live=()=>box===me&&!me.moves&&!me.done,num=me.num;$('camMsg').textContent='Reading…';let maybe=null;cutOff=false;
   const go=(n,x,y,w,side)=>{spin(n);const q=side/1000;me.cx+=(x-500)*q;me.cy+=(y-500)*q;me.k=mid().w/(w*q);place()};
   try{
     if(num)for(const z of[.98,.6]){const r=await quick(piece(0,z).c);if(!live())return;if(r){found(me,[r.v],r.sure);return}}
+    if(!num){
+      /* the whole width of the photo first, so nothing is trimmed off the name */
+      const v=$('camV');for(const[k,md,ft,ln]of[[1100,'11'],[1100,'11',true],[1100,'11',false,.18],[1100,'11',false,-.18],[750,'11']]){const m=await tagNames(v,Math.min(1.2,k/v.width),md,ft,ln);if(!live())return;if(m.length){found(me,m,true);return}if(cutOff){me.cut=true;$('camMsg').textContent='The name is cut off';ask(me);return}}
+    }
     for(const[n,k,z]of num?[[0,1,.86],[1,1,.86],[3,1,.86],[2,1,.86],[0,1,.5]]:[[0,1,.86],[0,.6,.86],[1,1,.86],[3,1,.86],[2,1,.86]]){
       const p=piece(n,z),d=await ocrData(crisp(p.c,0,0,1,1,k),num,num?'11':'6');if(!live())return;
       if(!num){
@@ -706,7 +714,7 @@ async function readBox(me){
         if(r?.sure){found(me,[r.v],true);return}maybe||=r;
       }
       if(maybe){found(me,[maybe.v],false);return}
-    }else for(const[k,p]of[[1,'6'],[.6,'6'],[1,'11']]){
+    }else if(!me.live||me.moves)for(const[k,p]of[[1,'6'],[.6,'6'],[1,'11']]){
       let m=await tagNames(f,k,p);if(!m.length)m=await tagNames(f,k,p,true);if(!live())return;if(m.length){found(me,m,true);return}
     }
     if(me.live&&!me.moves){me.live=false;await hunt(me);return}
@@ -716,7 +724,7 @@ async function readBox(me){
 /* nothing readable in the photo: a pop-up to type it in, once per photo */
 function ask(me){
   if(box!==me||me.done||me.asked)return;me.asked=true;const num=me.num,i=$('askBox');
-  $('askHead').textContent=num?'No radio number found':'No name found';$('askLab').textContent=num?'Type the radio number':'Type the name';
+  $('askHead').textContent=num?'No radio number found':me.cut?'The name is cut off':'No name found';$('askLab').textContent=num?'Type the radio number':'Type the name';
   i.value=num?'':guess;i.placeholder=num?'Example: 109':'First and last name';i.inputMode=num?'numeric':'text';i.autocapitalize=num?'off':'words';num?i.removeAttribute('list'):i.setAttribute('list','names');
   $('askMsg').textContent='';$('ask').showModal();i.focus();
 }
