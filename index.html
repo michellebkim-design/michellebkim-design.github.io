@@ -458,7 +458,7 @@ const parts=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').s
 /* closest known names to the words in the photo */
 function match(text){
   const w=parts(text),known=[...new Set([...roster.map(x=>x[0]),...list().map(r=>r.name.trim())].filter(Boolean))];
-  /* every part of the name has to be there: Michelle Kim must never turn into Michelle Chung */
+  /* every part of the name has to be there, so one person never turns into another with the same first name */
   return known.map(n=>{const p=parts(n),len=p.join('').length||1,v=p.map(x=>Math.max(0,...w.map(y=>near(x,y))));return[n,v.length&&p.every((x,i)=>x.length>3||v[i]===1||p.length>2&&i<p.length-1)&&(p.length>2?v.filter(q=>q>=.5).length>=p.length-1:Math.min(...v)>=.55)&&v[v.length-1]>=.5?p.reduce((t,x,i)=>t+x.length*v[i],0)/len:0]})
     .filter(x=>x[1]>=.7).sort((a,b)=>b[1]-a[1]||b[0].length-a[0].length).slice(0,3).map(x=>x[0]);
 }
